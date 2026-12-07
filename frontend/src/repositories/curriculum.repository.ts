@@ -21,6 +21,21 @@ function unique(values: Array<string | null>): string[] {
   return [...new Set(values.filter((value): value is string => Boolean(value)))];
 }
 
+/**
+ * PostgREST membatasi panjang URL, jadi daftar id besar harus dipecah. Mapel
+ * dengan 1.000 level memiliki 1.000+ lesson; satu request `.in()` untuk semua
+ * id akan ditolak `Bad Request` dan peta belajar gagal dimuat.
+ */
+const ID_CHUNK_SIZE = 100;
+
+function chunkIds(ids: readonly string[]): string[][] {
+  const groups: string[][] = [];
+  for (let index = 0; index < ids.length; index += ID_CHUNK_SIZE) {
+    groups.push(ids.slice(index, index + ID_CHUNK_SIZE));
+  }
+  return groups;
+}
+
 function isPermissionError(error: { message: string; code?: string }): boolean {
   return error.code === '42501' || /permission denied/i.test(error.message);
 }
@@ -277,13 +292,17 @@ export const curriculumRepository = {
   async listLessons(lessonIds: string[]): Promise<LessonRow[]> {
     const ids = unique(lessonIds);
     if (ids.length === 0) return [];
-    const { data, error } = await requireSupabase()
-      .from('lessons')
-      .select('id,slug,title,description,estimated_minutes,xp_reward,coin_reward')
-      .in('id', ids)
-      .order('sort_order', { ascending: true });
-    if (error) raise(error);
-    return data as unknown as LessonRow[];
+    const rows: LessonRow[] = [];
+    for (const group of chunkIds(ids)) {
+      const { data, error } = await requireSupabase()
+        .from('lessons')
+        .select('id,slug,title,description,estimated_minutes,xp_reward,coin_reward')
+        .in('id', group)
+        .order('sort_order', { ascending: true });
+      if (error) raise(error);
+      rows.push(...(data as unknown as LessonRow[]));
+    }
+    return rows;
   },
 
   /** Playable levels keyed by subject, used for catalog progress. */
@@ -339,11 +358,15 @@ export const curriculumRepository = {
   async listQuestionStats(lessonIds: string[]): Promise<LessonQuestionStatsRow[]> {
     const ids = unique(lessonIds);
     if (ids.length === 0) return [];
-    const { data, error } = await requireSupabase()
-      .from('lesson_question_stats')
-      .select('lesson_id,question_count,topics,question_types')
-      .in('lesson_id', ids);
-    if (error) raise(error);
-    return data as unknown as LessonQuestionStatsRow[];
+    const rows: LessonQuestionStatsRow[] = [];
+    for (const group of chunkIds(ids)) {
+      const { data, error } = await requireSupabase()
+        .from('lesson_question_stats')
+        .select('lesson_id,question_count,topics,question_types')
+        .in('lesson_id', group);
+      if (error) raise(error);
+      rows.push(...(data as unknown as LessonQuestionStatsRow[]));
+    }
+    return rows;
   },
 };

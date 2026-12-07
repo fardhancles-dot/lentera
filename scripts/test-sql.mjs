@@ -440,7 +440,7 @@ try {
   );
   check(
     paiOverview.rows[0]?.level_count === 1000 &&
-      paiOverview.rows[0]?.lesson_count === 100 &&
+      paiOverview.rows[0]?.lesson_count === 1000 &&
       paiOverview.rows[0]?.question_count === 1000,
     'every PAI question is a playable level in the catalog',
     JSON.stringify(paiOverview.rows[0]),
@@ -498,6 +498,26 @@ try {
       paiIntegrity.rows[0].media === 9,
     'PAI questions keep their answers, pairs, and images',
     JSON.stringify(paiIntegrity.rows[0]),
+  );
+  // Halaman bermain mencari level lewat slug lesson, jadi satu lesson hanya
+  // boleh dipakai satu level. Kalau tidak, semua level memutar soal yang sama.
+  const paiLessonLinks = await db.query(
+    `select count(*)::int as nodes,
+            count(distinct n.lesson_id)::int as lessons,
+            count(*) filter (where q.lesson_id is distinct from n.lesson_id)::int as mismatched
+     from public.learning_nodes n
+     join public.questions q on q.id = n.question_id
+     join public.units u on u.id = n.unit_id
+     join public.course_levels lv on lv.id = u.course_level_id
+     join public.courses c on c.id = lv.course_id
+     join public.subjects s on s.id = c.subject_id
+     where s.slug = 'agama' and q.slug like 'pai-%'`,
+  );
+  check(
+    paiLessonLinks.rows[0].nodes === paiLessonLinks.rows[0].lessons &&
+      paiLessonLinks.rows[0].mismatched === 0,
+    'every PAI level owns its lesson and plays its own question',
+    JSON.stringify(paiLessonLinks.rows[0]),
   );
   await expectError(
     'an unknown learn category is rejected',
@@ -614,7 +634,7 @@ try {
   `);
   const stats = content.rows[0];
   check(stats.active_subjects === 9, '9 active subjects are seeded', String(stats.active_subjects));
-  check(stats.lessons === 157, '157 lessons are seeded', String(stats.lessons));
+  check(stats.lessons === 1057, '1057 lessons are seeded', String(stats.lessons));
   check(stats.questions === 1231, '1231 questions are seeded', String(stats.questions));
   check(
     stats.node_kinds === 7,
@@ -3324,7 +3344,7 @@ try {
   check(
     overviewPayload.players.total >= 4 &&
       overviewPayload.players.staff >= 1 &&
-      overviewPayload.content.lessons === 157 &&
+      overviewPayload.content.lessons === 1057 &&
       overviewPayload.content.questions === 1231 &&
       typeof overviewPayload.activity.xpAwarded === 'number',
     'developer overview returns player, activity, and content totals',
@@ -3470,7 +3490,7 @@ try {
   const adminOverviewPayload = adminOverview.rows[0].payload;
   check(
     adminOverviewPayload.players.total >= 4 &&
-      adminOverviewPayload.content.lessons === 157 &&
+      adminOverviewPayload.content.lessons === 1057 &&
       adminOverviewPayload.content.questions === 1231,
     'admin overview reads live player and content totals',
     JSON.stringify(adminOverviewPayload.content),

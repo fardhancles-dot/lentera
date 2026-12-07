@@ -295,12 +295,25 @@ function buildQuestion(question, level, topic) {
   return base;
 }
 
+/**
+ * Setiap level punya lesson sendiri. Halaman bermain mencari node lewat slug
+ * lesson, jadi bila sepuluh soal berbagi satu lesson semua level akan memutar
+ * soal pertama. Lesson pertama tiap materi memakai baris yang sudah ada, soal
+ * berikutnya mendapat lesson baru supaya slug-nya unik.
+ */
+function lessonFor(topic, question) {
+  return topic.questions[0].number === question.number
+    ? topic.lessonId
+    : uuid(`pai:lesson:${topic.slug}:${question.number}`);
+}
+
 const built = plan.flatMap((level) =>
   level.topics.flatMap((topic) =>
     topic.questions.map((question) => ({
       source: question,
       level,
       topic,
+      lessonId: lessonFor(topic, question),
       built: buildQuestion(question, level, topic),
     })),
   ),
@@ -406,15 +419,17 @@ on conflict (id) do update set
 }
 
 for (const level of plan) {
-  const rows = level.topics.map(
-    (topic) =>
-      `  (${text(topic.lessonId)}, ${text(topic.id)}, ${text(topic.slug)}, ${text(
-        topic.title,
-      )}, ${text(
-        `Latihan ${topic.questions.length} soal ${topic.title} kelas ${topic.grade}.`,
-      )}, 'lesson'::public.lesson_kind, 10, 10, 2, ${
-        topic.sortOrder
-      }, true)`,
+  const rows = level.topics.flatMap((topic) =>
+    topic.questions.map((question, index) => {
+      const lessonId = lessonFor(topic, question);
+      // Lesson pertama memakai slug materi yang sudah ada; soal berikutnya
+      // mendapat slug sendiri agar setiap level punya URL unik.
+      const slug = index === 0 ? topic.slug : `pai-soal-${question.number}`;
+      const title = `Soal ${question.number} · ${topic.title}`;
+      return `  (${text(lessonId)}, ${text(topic.id)}, ${text(slug)}, ${text(
+        title,
+      )}, ${text(`${topic.title} kelas ${topic.grade} ${level.title}.`)}, 'lesson'::public.lesson_kind, 10, 10, 2, ${index}, true)`;
+    }),
   );
   statements.push(`insert into public.lessons (id, unit_id, slug, title, description, kind, estimated_minutes, xp_reward, coin_reward, sort_order, is_published)
 values
@@ -432,13 +447,13 @@ on conflict (id) do update set
   is_published = excluded.is_published;`);
 }
 
-const nodeRows = built.map(({ built: item, topic, source }) => {
+const nodeRows = built.map(({ built: item, topic, source, lessonId }) => {
   const title = `Soal ${source.number}`;
   const description = String(item.prompt).slice(0, 160);
   return `  (${text(uuid(`pai:node:${source.number}`))}, ${text(topic.id)}, ${text(
     `pai-soal-${source.number}`,
   )}, ${text(title)}, ${text(description)}, 'lesson'::public.node_kind, ${text(
-    topic.lessonId,
+    lessonId,
   )}, ${source.number}, ${text(item.id)}, ${source.number})`;
 });
 
@@ -474,9 +489,9 @@ on conflict (id) do update set
 const chunkAfter = (rows, size, mapper) =>
   chunk(rows, size).map((group) => `values\n${group.map(mapper).join(',\n')}`);
 
-const questionRows = built.map(({ built: item, level, topic, source }) => {
+const questionRows = built.map(({ built: item, level, topic, source, lessonId }) => {
   const sortOrder = topic.questions.findIndex((question) => question.number === source.number);
-  return `  (${text(item.id)}, ${text(topic.lessonId)}, ${text(item.slug)}, ${text(
+  return `  (${text(item.id)}, ${text(lessonId)}, ${text(item.slug)}, ${text(
     item.type,
   )}::public.question_type, ${text(item.topic)}, ${text(
     level.difficulty,

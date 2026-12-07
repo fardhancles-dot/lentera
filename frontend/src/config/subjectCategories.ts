@@ -1,4 +1,9 @@
-export type SubjectCategoryKey = 'umum' | 'bahasa-daerah' | 'bahasa-asing' | 'kejuruan';
+export type SubjectCategoryKey =
+  | 'umum'
+  | 'agama'
+  | 'bahasa-daerah'
+  | 'bahasa-asing'
+  | 'kejuruan';
 
 export interface SubjectCategory {
   key: SubjectCategoryKey;
@@ -7,7 +12,7 @@ export interface SubjectCategory {
 }
 
 /**
- * The four categories the Learn page exposes. Subjects are placed by an admin,
+ * The categories the Learn page exposes. Subjects are placed by an admin,
  * never inferred from their name, so the order here is the UI order. The
  * `bahasa-asing` key is kept so existing subjects need no data migration when
  * its label changes to Kursus Bahasa.
@@ -17,6 +22,11 @@ export const SUBJECT_CATEGORIES: readonly SubjectCategory[] = [
     key: 'umum',
     label: 'Mapel Umum',
     description: 'Mata pelajaran inti dan mapel lain yang diatur admin.',
+  },
+  {
+    key: 'agama',
+    label: 'Pendidikan Agama',
+    description: 'Mata pelajaran agama yang tersedia di Lentera.',
   },
   {
     key: 'bahasa-daerah',

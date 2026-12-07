@@ -9,7 +9,13 @@ export type SeedNodeType =
   | 'legendary'
   | 'reward';
 
-export type SeedCategory = 'teknologi' | 'bahasa' | 'sosial' | 'sains' | 'bahasa-daerah';
+export type SeedCategory =
+  | 'teknologi'
+  | 'bahasa'
+  | 'sosial'
+  | 'sains'
+  | 'bahasa-daerah'
+  | 'agama';
 
 export type SeedQuestionType =
   | 'multiple_choice'

@@ -58,6 +58,13 @@ const BY_CATEGORY: Record<SeedCategory, SeedQuestionType[]> = {
     'matching_pairs',
     'picture_identification',
   ],
+  agama: [
+    'multiple_choice',
+    'typing',
+    'fill_blank',
+    'matching_pairs',
+    'picture_identification',
+  ],
 };
 
 export function allowedQuestionTypes(subject: SeedSubject): Set<SeedQuestionType> {

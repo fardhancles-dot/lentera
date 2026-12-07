@@ -24,6 +24,7 @@
     "verify:auto-levels": "node --env-file=.env scripts/verify-auto-levels.mjs",
     "setup:supabase": "node scripts/setup-supabase.mjs",
     "db:apply-catalog-fix": "node scripts/apply-catalog-fix.mjs",
+    "db:apply-migration": "node scripts/apply-migration.mjs",
     "seed:build": "tsx backend/supabase/seed/generate.ts"
   },
   "dependencies": {

@@ -115,7 +115,7 @@ export function openCurriculumForm(
             })),
             normalizeSubjectCategory(options.learnCategory),
           ),
-          'Menentukan tab mapel di halaman Belajar. Pilihan: Mapel Umum, Bahasa Daerah, Kursus Bahasa, Kejuruan.'
+          'Menentukan tab mapel di halaman Belajar. Pilihan: Mapel Umum, Pendidikan Agama, Bahasa Daerah, Kursus Bahasa, Kejuruan.'
         ),
         field(
           'Gambar ikon',

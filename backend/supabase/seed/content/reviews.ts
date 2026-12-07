@@ -530,6 +530,72 @@ const REVIEW_LESSONS: Record<string, SeedLesson[]> = {
       'challenge',
     ),
   ],
+  'pendidikan-agama-islam': [
+    lesson(
+      'pai-review',
+      'Review PAI',
+      'Ulangi rukun iman, rukun Islam, dan nama malaikat.',
+      [
+        mc(
+          'review-pai-rukun-islam',
+          'Rukun Islam',
+          'Jumlah rukun Islam ada…',
+          ['Lima', 'Enam', 'Empat', 'Tiga'],
+          0,
+          'Rukun Islam ada lima: syahadat, salat, zakat, puasa Ramadan, dan haji.',
+        ),
+        mc(
+          'review-pai-malaikat-jibril',
+          'Rukun Iman',
+          'Malaikat yang menyampaikan wahyu kepada para nabi adalah…',
+          ['Jibril', 'Mikail', 'Israfil', 'Izrail'],
+          0,
+          'Jibril menyampaikan wahyu. Mikail membagi rezeki, Israfil meniup sangkakala, dan Izrail mencabut nyawa.',
+        ),
+        typing(
+          'review-pai-syahadat',
+          'Rukun Islam',
+          'Tulis nama rukun Islam yang pertama.',
+          ['syahadat'],
+          'Rukun Islam pertama adalah syahadat, yaitu mengucapkan dua kalimat syahadat.',
+        ),
+      ],
+      5,
+      'review',
+    ),
+    lesson(
+      'pai-challenge',
+      'Tantangan PAI',
+      'Latihan lanjutan tentang qada dan qadar serta ibadah.',
+      [
+        mc(
+          'challenge-pai-qada',
+          'Rukun Iman',
+          'Meyakini bahwa segala sesuatu terjadi atas kehendak Allah termasuk iman kepada…',
+          ['Qada dan qadar', 'Hari akhir', 'Malaikat', 'Kitab'],
+          0,
+          'Iman kepada qada dan qadar berarti meyakini takdir Allah, baik yang telah terjadi maupun yang akan terjadi.',
+        ),
+        mc(
+          'challenge-pai-zakat-fitrah',
+          'Rukun Islam',
+          'Zakat fitrah dibayarkan sebelum…',
+          ['Salat Idul Fitri', 'Salat Magrib', 'Bulan Ramadan', 'Hari raya haji'],
+          0,
+          'Zakat fitrah ditunaikan sebelum salat Idul Fitri agar menjadi penyempurna puasa Ramadan.',
+        ),
+        fill(
+          'challenge-pai-puasa',
+          'Rukun Islam',
+          'Puasa Ramadan dilaksanakan dari terbit fajar sampai ___ matahari.',
+          ['terbenam'],
+          'Puasa dimulai saat terbit fajar dan berakhir saat matahari terbenam.',
+        ),
+      ],
+      6,
+      'challenge',
+    ),
+  ],
 };
 
 export function applyReviewLessons(subjects: SeedSubject[]): void {

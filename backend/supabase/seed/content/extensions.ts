@@ -849,6 +849,119 @@ const PACKS: Record<string, StageThreePack> = {
       ),
     ),
   },
+
+  'pendidikan-agama-islam': {
+    practice: nodeLesson(
+      'practice',
+      lesson(
+        'latihan-ibadah',
+        'Latihan Ibadah',
+        'Latihan tayamum, sunah wudu, dan waktu salat.',
+        [
+          mc(
+            'practice-pai-tayamum',
+            'Thaharah',
+            'Tayamum dilakukan menggunakan…',
+            ['Debu yang suci', 'Air hujan', 'Air laut', 'Pasir basah'],
+            0,
+            'Tayamum memakai debu yang suci sebagai pengganti air ketika air tidak tersedia atau tidak boleh dipakai.',
+          ),
+          mc(
+            'practice-pai-wudu-sunnah',
+            'Wudu',
+            'Berikut yang termasuk sunah wudu adalah…',
+            ['Membaca basmalah', 'Membasuh wajah', 'Mengusap kepala', 'Membasuh kedua kaki'],
+            0,
+            'Membaca basmalah termasuk sunah wudu. Membasuh wajah, mengusap kepala, dan membasuh kedua kaki adalah rukun wudu.',
+          ),
+          fill(
+            'practice-pai-subuh',
+            'Salat',
+            'Salat wajib yang dikerjakan saat terbit fajar adalah salat ___.',
+            ['subuh'],
+            'Salat Subuh dikerjakan saat terbit fajar hingga sebelum matahari terbit.',
+          ),
+        ],
+        6,
+        'practice',
+      ),
+    ),
+    checkpoint: nodeLesson(
+      'checkpoint',
+      lesson(
+        'checkpoint-ibadah',
+        'Checkpoint Ibadah',
+        'Pastikan pemahaman najis, rukun salat, dan waktu salat.',
+        [
+          mc(
+            'checkpoint-pai-najis',
+            'Thaharah',
+            'Air yang terkena najis sehingga berubah warna, bau, atau rasanya hukumnya…',
+            [
+              'Najis dan tidak sah untuk bersuci',
+              'Suci dan boleh dipakai',
+              'Makruh tetapi sah',
+              'Halal untuk diminum',
+            ],
+            0,
+            'Air yang berubah warna, bau, atau rasa karena najis menjadi najis dan tidak sah dipakai untuk bersuci.',
+          ),
+          mc(
+            'checkpoint-pai-rukun-salat',
+            'Salat',
+            'Berikut yang termasuk rukun salat adalah…',
+            ['Takbiratul ihram', 'Membaca doa iftitah', 'Membaca surah setelah Fatihah', 'Mengusap wajah'],
+            0,
+            'Takbiratul ihram termasuk rukun salat. Doa iftitah dan surah tambahan setelah Fatihah adalah sunah.',
+          ),
+          fill(
+            'checkpoint-pai-isya',
+            'Waktu Salat',
+            'Salat wajib terakhir dalam sehari adalah salat ___.',
+            ['isya'],
+            'Salat Isya adalah salat wajib terakhir dan dikerjakan setelah hilangnya cahaya merah di ufuk barat.',
+          ),
+        ],
+        8,
+        'review',
+      ),
+    ),
+    legendary: nodeLesson(
+      'legendary',
+      lesson(
+        'legendary-ibadah',
+        'Legendary Ibadah',
+        'Tantangan lanjutan tentang zakat, haji, dan kalender hijriah.',
+        [
+          mc(
+            'legendary-pai-zakat-fitrah',
+            'Zakat',
+            'Zakat fitrah diberikan dalam bentuk…',
+            ['Bahan makanan pokok', 'Uang tunai wajib', 'Emas', 'Hewan ternak'],
+            0,
+            'Zakat fitrah dibayarkan dengan makanan pokok seperti beras sebesar satu sha\u2019. Zakat mal dapat berupa uang atau harta lain.',
+          ),
+          mc(
+            'legendary-pai-wukuf',
+            'Haji',
+            'Rukun haji yang menjadi inti pelaksanaan haji adalah…',
+            ['Wukuf di Arafah', 'Tawaf', 'Sai', 'Melempar jumrah'],
+            0,
+            'Wukuf di Arafah adalah inti haji. Tawaf, Sai, dan melempar jumrah termasuk rangkaian wajib dan sunah haji.',
+          ),
+          fill(
+            'legendary-pai-hijriah',
+            'Sejarah',
+            'Peristiwa hijrah Nabi Muhammad menjadi awal kalender ___.',
+            ['hijriah'],
+            'Hijrah dari Mekah ke Madinah pada 622 M menjadi patokan awal kalender hijriah.',
+          ),
+        ],
+        9,
+        'legendary',
+      ),
+    ),
+  },
 };
 
 export function applyStageThreeNodes(subjects: SeedSubject[]): void {

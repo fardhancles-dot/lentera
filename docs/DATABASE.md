@@ -25,7 +25,7 @@ Database: PostgreSQL di Supabase. Migration ada di `backend/supabase/migrations/
 | `20261108105000_curriculum_overview.sql` | View `subject_overview` untuk katalog mapel. |
 | `20261108107000_question_pairs.sql` | Tabel pasangan kiri/kanan untuk soal `matching_pairs`; tanpa grant ke pemain. |
 | `20261108109000_question_scenes.sql` | Kolom `scene` untuk dialog, narasi, dan transkrip audio soal. |
-| `20261108110000_curriculum_seed.sql` | Seed generated: 10 mapel, 22 level, 22 unit, 57 lesson, 231 soal, 57 node. |
+| `20261108110000_curriculum_seed.sql` | Seed generated: 11 mapel, 25 level, 25 unit, 65 lesson, 261 soal, 65 node. |
 | `20261108120000_lesson_engine.sql` | Attempt, grading server, XP/Koin ledger, wallet, progres; payload menyertakan `scene`. |
 | `20261109100000_practice_engine.sql` | Sesi latihan, jawaban latihan, 7 mode, combo/timer scoring, XP latihan idempoten. |
 | `20261110100000_friends_quest.sql` | Friends Quest co-op: quest, anggota, klaim, trigger kontribusi XP, RPC create/join/list/claim, RLS. |
@@ -36,6 +36,7 @@ Database: PostgreSQL di Supabase. Migration ada di `backend/supabase/migrations/
 | `20261111100000_social_league.sql` | Pertemanan, notifikasi, 10 tier liga + grup/ hasil mingguan, leaderboard, event mingguan, privasi profil, RPC sosial, trigger XP liga, dan RLS. |
 | `20261111110000_developer_dashboard.sql` | `audit_logs` append-only, helper `log_audit`, overview/pencarian staff, Reward Center satu akun, broadcast notifikasi (maks. 500), dan RLS staff-only. |
 | `20261113100000_auto_levels.sql` | `learning_nodes.question_id` + `level_number`, backfill 8 level lama, RPC `admin_create_question_level`, start lesson memakai soal level, statistik katalog berbasis level. |
+| `20261129100000_pai_subject.sql` | Tab kategori `agama`, validasi RPC admin ikut menerima `agama`, konten PAI (3 level, 8 lesson, 30 soal, 8 node), dan PAI dipindah ke tab Pendidikan Agama. |
 
 Seed dihasilkan dari `backend/supabase/seed/content/**/*.ts` dengan `npm run seed:build`. Jangan mengedit
 file seed secara manual; ubah sumber TypeScript lalu regenerasi. UUID bersifat deterministik

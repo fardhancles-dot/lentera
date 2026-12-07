@@ -25,7 +25,8 @@
     "setup:supabase": "node scripts/setup-supabase.mjs",
     "db:apply-catalog-fix": "node scripts/apply-catalog-fix.mjs",
     "db:apply-migration": "node scripts/apply-migration.mjs",
-    "seed:build": "tsx backend/supabase/seed/generate.ts"
+    "seed:build": "tsx backend/supabase/seed/generate.ts",
+    "seed:pai": "node scripts/build-pai-bank.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.2.8",
@@ -36,6 +37,7 @@
     "@electric-sql/pglite": "^0.5.15",
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",
+    "pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "5.9.3",
     "vite": "8.3.6",

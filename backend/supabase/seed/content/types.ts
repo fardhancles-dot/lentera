@@ -14,8 +14,7 @@ export type SeedCategory =
   | 'bahasa'
   | 'sosial'
   | 'sains'
-  | 'bahasa-daerah'
-  | 'agama';
+  | 'bahasa-daerah';
 
 export type SeedQuestionType =
   | 'multiple_choice'

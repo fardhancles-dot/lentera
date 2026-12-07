@@ -115,8 +115,11 @@ lolos hanya karena shell halaman berhasil dimuat.
    `practice_engine`, `friends_quest`, `progression_economy`, `tahap5_rewards`,
    `mastery_review_rewards`, `subject_overview_owner`, `social_league`, dan
    `developer_dashboard`.
-2. Memeriksa 8 mapel aktif, 57 lesson, 231 soal, 12 tipe soal, 19 pasangan matching,
-   3 media gambar, dan 7 jenis node.
+2. Memeriksa 9 mapel aktif, 157 lesson, 1.231 soal, 12 tipe soal, 319 pasangan matching,
+   12 media gambar, dan 7 jenis node. Bank soal PAI diperiksa terpisah: 1.000 soal
+   unik (600 pilihan ganda, 200 isian, 100 susun kata, 100 mencocokkan), 300 jawaban
+   teks, 300 pasangan, 9 gambar, tanpa kunci/soal hilang, dan setiap soal dapat
+   dimainkan sebagai level.
 3. Memeriksa 7 node practice, 7 checkpoint, dan 7 legendary; semuanya punya lesson
    dengan minimal 3 soal aktif.
 4. Memastikan tidak ada node playable pada mapel inti yang kehabisan soal.

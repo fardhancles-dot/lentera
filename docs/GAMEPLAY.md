@@ -158,7 +158,9 @@ Konten contoh tersebar di `bahasa-inggris/greetings-vocabulary` dan beberapa les
 Bahasa Indonesia. Bahasa Inggris memuat word bank, sentence builder, fill in the blank,
 matching, picture identification, listening, speaking, translation, conversation, dan
 story. Bahasa Indonesia memuat listening, speaking, fill in the blank dua rumpang,
-conversation, story, dan matching. Total seed saat ini **231 soal** dengan 12 tipe soal.
+conversation, story, dan matching. Total seed saat ini **231 soal** dengan 12 tipe soal,
+ditambah bank soal PAI **1.000 soal** dari migration `20261130100000_pai_question_bank.sql`
+(SD/MI 150, SMP/MTs 300, SMA/MA/SMK/MAK 550; 100 materi).
 
 Perbedaan implementasi yang ditegakkan:
 

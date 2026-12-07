@@ -3,7 +3,6 @@ import { allowedQuestionTypes } from './mapping';
 import { applyMiniGameQuestions } from './minigames';
 import { applyReviewLessons } from './reviews';
 import { applyStageFourQuestions } from './stage4';
-import { religiousSubjects } from './subjects/agama';
 import { languageSubjects } from './subjects/bahasa';
 import { regionalSubjects } from './subjects/daerah';
 import { scienceSubjects } from './subjects/sains';
@@ -17,7 +16,6 @@ export const curriculumSubjects: SeedSubject[] = [
   ...socialSubjects,
   ...scienceSubjects,
   ...regionalSubjects,
-  ...religiousSubjects,
 ];
 
 applyReviewLessons(curriculumSubjects);

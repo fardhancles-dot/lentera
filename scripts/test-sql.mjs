@@ -120,6 +120,13 @@ try {
   await run('backend/supabase/migrations/20261125101000_combined_questions.sql');
   await run('backend/supabase/migrations/20261125110000_sentence_builder_single_word.sql');
   await run('backend/supabase/migrations/20261125120000_admin_delete_questions_media.sql');
+  await run('backend/supabase/migrations/20261128100000_friend_profile_view.sql');
+  await run('backend/supabase/migrations/20261128110000_practice_stats.sql');
+  await run('backend/supabase/migrations/20261128120000_public_profile_stats.sql');
+  await run('backend/supabase/migrations/20261128130000_item_system.sql');
+  await run('backend/supabase/migrations/20261128140000_heart_shield.sql');
+  await run('backend/supabase/migrations/20261129100000_pai_subject.sql');
+  await run('backend/supabase/migrations/20261130100000_pai_question_bank.sql');
 
   // Diamond economy: the server owns the rate, the balance, and the ledgers.
   const diamondUserRow = await db.query(
@@ -342,19 +349,25 @@ try {
     saveSubjectDef.rows[0].def.includes("'kejuruan'"),
     'admin_save_subject accepts Kejuruan from the admin form',
   );
+  check(
+    saveSubjectDef.rows[0].def.includes("'agama'"),
+    'admin_save_subject accepts Pendidikan Agama from the admin form',
+  );
 
-  // Learn categories are fixed to four values and every existing subject must
-  // land in Mapel Umum without touching its identity or content.
+  // Every subject keeps exactly one learn category and the catalog exposes the
+  // same value, whether the subject ships in Mapel Umum or in another tab.
   const categoryTotals = await db.query(
     `select
        (select count(*)::int from public.subjects) as subjects,
-       (select count(*)::int from public.subjects where learn_category = 'umum') as umum,
-       (select count(*)::int from public.subject_overview where learn_category = 'umum') as view_umum`,
+       (select count(*)::int from public.subject_overview) as view_subjects,
+       (select count(*)::int from public.subjects s
+          join public.subject_overview v
+            on v.id = s.id and v.learn_category = s.learn_category) as matched`,
   );
   check(
-    categoryTotals.rows[0].umum === categoryTotals.rows[0].subjects &&
-      categoryTotals.rows[0].view_umum === categoryTotals.rows[0].subjects,
-    'every existing subject starts in Mapel Umum and the catalog exposes it',
+    categoryTotals.rows[0].view_subjects === categoryTotals.rows[0].subjects &&
+      categoryTotals.rows[0].matched === categoryTotals.rows[0].subjects,
+    'the catalog exposes the learn category of every subject',
     JSON.stringify(categoryTotals.rows[0]),
   );
 
@@ -387,6 +400,104 @@ try {
     bahasaAsingRow.rows[0].learn_category === 'bahasa-asing',
     'Kursus Bahasa keeps the existing bahasa-asing data key',
     String(bahasaAsingRow.rows[0].learn_category),
+  );
+  const agamaRow = await db.query(
+    `update public.subjects set learn_category = 'agama'
+     where id = $1 returning learn_category`,
+    [newSubjectRow.rows[0].id],
+  );
+  check(
+    agamaRow.rows[0].learn_category === 'agama',
+    'Pendidikan Agama is accepted as a learn category',
+    String(agamaRow.rows[0].learn_category),
+  );
+  const paiBank = await db.query(
+    `select s.learn_category,
+            (select count(*) from public.questions q
+              join public.lessons l on l.id = q.lesson_id
+              join public.units u on u.id = l.unit_id
+              join public.course_levels lv on lv.id = u.course_level_id
+              join public.courses c on c.id = lv.course_id
+             where c.subject_id = s.id)::int as questions,
+            (select count(*) from public.course_levels lv
+              join public.courses c on c.id = lv.course_id
+             where c.subject_id = s.id)::int as levels
+     from public.subjects s where s.slug = 'agama'`,
+  );
+  check(
+    paiBank.rows[0]?.learn_category === 'agama',
+    'Pendidikan Agama Islam sits in the Pendidikan Agama tab',
+    String(paiBank.rows[0]?.learn_category),
+  );
+  check(
+    paiBank.rows[0]?.questions === 1000 && paiBank.rows[0]?.levels === 3,
+    'the PAI bank ships 1000 questions across three jenjang',
+    JSON.stringify(paiBank.rows[0]),
+  );
+  const paiOverview = await db.query(
+    `select level_count, lesson_count, question_count
+     from public.subject_overview where slug = 'agama'`,
+  );
+  check(
+    paiOverview.rows[0]?.level_count === 1000 &&
+      paiOverview.rows[0]?.lesson_count === 100 &&
+      paiOverview.rows[0]?.question_count === 1000,
+    'every PAI question is a playable level in the catalog',
+    JSON.stringify(paiOverview.rows[0]),
+  );
+  const paiTypes = await db.query(
+    `select q.type::text as type, count(*)::int as total
+     from public.questions q
+     join public.lessons l on l.id = q.lesson_id
+     join public.units u on u.id = l.unit_id
+     join public.course_levels lv on lv.id = u.course_level_id
+     join public.courses c on c.id = lv.course_id
+     join public.subjects s on s.id = c.subject_id
+     where s.slug = 'agama' group by 1 order by 1`,
+  );
+  const paiTypeTotals = Object.fromEntries(
+    paiTypes.rows.map((row) => [row.type, row.total]),
+  );
+  check(
+    paiTypeTotals.multiple_choice === 600 &&
+      paiTypeTotals.typing === 200 &&
+      paiTypeTotals.sentence_builder === 100 &&
+      paiTypeTotals.matching_pairs === 100,
+    'the PAI bank keeps every question type from the source file',
+    JSON.stringify(paiTypeTotals),
+  );
+  const paiIntegrity = await db.query(
+    `select
+       (select count(*) from public.questions q
+          join public.lessons l on l.id = q.lesson_id
+          join public.units u on u.id = l.unit_id
+          join public.course_levels lv on lv.id = u.course_level_id
+          join public.courses c on c.id = lv.course_id
+          join public.subjects s on s.id = c.subject_id
+         where s.slug = 'agama' and (btrim(q.prompt) = '' or btrim(q.explanation) = ''))::int as empty_fields,
+       (select count(*) from public.question_pairs p
+          join public.questions q on q.id = p.question_id
+          join public.lessons l on l.id = q.lesson_id
+          join public.units u on u.id = l.unit_id
+          join public.course_levels lv on lv.id = u.course_level_id
+          join public.courses c on c.id = lv.course_id
+          join public.subjects s on s.id = c.subject_id
+         where s.slug = 'agama')::int as pairs,
+       (select count(*) from public.question_media m
+          join public.questions q on q.id = m.question_id
+          join public.lessons l on l.id = q.lesson_id
+          join public.units u on u.id = l.unit_id
+          join public.course_levels lv on lv.id = u.course_level_id
+          join public.courses c on c.id = lv.course_id
+          join public.subjects s on s.id = c.subject_id
+         where s.slug = 'agama')::int as media`,
+  );
+  check(
+    paiIntegrity.rows[0].empty_fields === 0 &&
+      paiIntegrity.rows[0].pairs === 300 &&
+      paiIntegrity.rows[0].media === 9,
+    'PAI questions keep their answers, pairs, and images',
+    JSON.stringify(paiIntegrity.rows[0]),
   );
   await expectError(
     'an unknown learn category is rejected',
@@ -502,9 +613,9 @@ try {
       (select count(distinct type) from public.questions)::int as question_types
   `);
   const stats = content.rows[0];
-  check(stats.active_subjects === 8, '8 primary subjects are active', String(stats.active_subjects));
-  check(stats.lessons === 57, '57 lessons are seeded', String(stats.lessons));
-  check(stats.questions === 231, '231 questions are seeded', String(stats.questions));
+  check(stats.active_subjects === 9, '9 active subjects are seeded', String(stats.active_subjects));
+  check(stats.lessons === 157, '157 lessons are seeded', String(stats.lessons));
+  check(stats.questions === 1231, '1231 questions are seeded', String(stats.questions));
   check(
     stats.node_kinds === 7,
     'all seven node kinds, including reward, exist',
@@ -531,8 +642,8 @@ try {
   `);
   const miniData = miniGameData.rows[0];
   check(miniData.lesson_questions === 20, 'greetings lesson has 20 questions', String(miniData.lesson_questions));
-  check(miniData.pairs === 19, 'matching questions store 19 pairs', String(miniData.pairs));
-  check(miniData.images === 3, 'three picture questions have image media', String(miniData.images));
+  check(miniData.pairs === 319, 'matching questions store 319 pairs', String(miniData.pairs));
+  check(miniData.images === 12, 'twelve picture questions have image media', String(miniData.images));
   check(miniData.minigame_types === 5, 'five mini-game question types are seeded', String(miniData.minigame_types));
   check(miniData.english_questions === 45, 'English has 45 questions', String(miniData.english_questions));
 
@@ -1963,7 +2074,7 @@ try {
   await asUser(user3);
   const shopPayload = await db.query('select public.get_shop_catalog() as payload');
   const shopState = shopPayload.rows[0].payload;
-  check(shopState.items.length === 2 && shopState.coins === 500, 'shop returns two items and the server balance');
+  check(shopState.items.length === 4 && shopState.coins === 500, 'shop returns the item catalog and the server balance');
   const potion = shopState.items.find((item) => item.slug === 'heart-potion');
   const freeze = shopState.items.find((item) => item.slug === 'streak-freeze');
   check(
@@ -1971,8 +2082,10 @@ try {
     'shop prices come from the catalog',
   );
   check(
-    shopState.items.every((item) => item.rarity === 'common' && item.imageUrl === null),
-    'shop defaults old products to COMMON with the built-in icon fallback',
+    shopState.items
+      .filter((item) => item.slug === 'heart-potion' || item.slug === 'streak-freeze')
+      .every((item) => item.rarity === 'common' && item.imageUrl === null),
+    'shop keeps old products COMMON with the built-in icon fallback',
     JSON.stringify(shopState.items.map((item) => ({ rarity: item.rarity, imageUrl: item.imageUrl }))),
   );
 
@@ -2171,6 +2284,62 @@ try {
     'mastery RPC groups due questions by course',
     JSON.stringify(englishMastery ?? null),
   );
+
+  // Practice stats must come from completed sessions of the selected course.
+  await db.exec('reset role');
+  const otherCourseRow = await db.query(
+    `select c.id
+     from public.courses c
+     join public.subjects s on s.id = c.subject_id
+     where c.is_published and s.status = 'active' and c.id <> $1
+     order by s.sort_order, c.sort_order
+     limit 1`,
+    [englishCourse],
+  );
+  const otherCourse = otherCourseRow.rows[0].id;
+  await db.query(
+    `insert into public.practice_sessions
+       (user_id, course_id, mode, status, question_count, correct_count,
+        score, max_score, accuracy, started_at, completed_at)
+     values ($1, $2, 'timed', 'completed', 10, 8, 80, 100, 80, now(), now()),
+            ($1, $3, 'timed', 'completed', 4, 1, 10, 40, 25, now(), now())`,
+    [user4, englishCourse, otherCourse],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user4);
+  const practiceStatsBoard = await db.query('select public.get_my_mastery() as payload');
+  const practiceStatsPayload = practiceStatsBoard.rows[0].payload;
+  const englishPractice = practiceStatsPayload.courses.find(
+    (course) => course.courseId === englishCourse,
+  );
+  const otherPractice = practiceStatsPayload.courses.find(
+    (course) => course.courseId === otherCourse,
+  );
+  check(
+    englishPractice?.practiceSessions === 1 &&
+      englishPractice?.averageScore === 80 &&
+      otherPractice?.practiceSessions === 1 &&
+      otherPractice?.averageScore === 25,
+    'practice stats count completed sessions and average score per course',
+    JSON.stringify({ englishPractice, otherPractice }),
+  );
+
+  await db.exec('reset role');
+  const statsIsolationUser = await db.query(
+    `insert into auth.users (email) values ('practice-stats-other@example.com') returning id`,
+  );
+  await db.exec('set role authenticated');
+  await asUser(statsIsolationUser.rows[0].id);
+  const isolatedStatsBoard = await db.query('select public.get_my_mastery() as payload');
+  const isolatedEnglish = isolatedStatsBoard.rows[0].payload.courses.find(
+    (course) => course.courseId === englishCourse,
+  );
+  check(
+    isolatedEnglish?.practiceSessions === 0 && isolatedEnglish?.averageScore === 0,
+    'practice stats belong to the signed-in player only',
+    JSON.stringify(isolatedEnglish ?? null),
+  );
+  await asUser(user4);
 
   const scheduled = await db.query('select public.start_scheduled_review($1) as payload', [
     englishCourse,
@@ -2700,6 +2869,14 @@ try {
     'a friend can see stats and real follower/following counts',
     JSON.stringify(friendProfile.rows[0].payload),
   );
+  check(
+    Boolean(friendProfile.rows[0].payload.createdAt) &&
+      friendProfile.rows[0].payload.accountNumber != null &&
+      friendProfile.rows[0].payload.achievementsTotal >= 0 &&
+      Array.isArray(friendProfile.rows[0].payload.achievementList),
+    'a friend profile carries the viewed player join date, account id, and achievements',
+    JSON.stringify(friendProfile.rows[0].payload),
+  );
 
   await asUser(user3);
   const strangerProfile = await db.query(
@@ -2707,9 +2884,13 @@ try {
     [user2Name],
   );
   check(
-    strangerProfile.rows[0].payload.statsVisible === false &&
-      strangerProfile.rows[0].payload.totalXp === null,
-    'a stranger cannot see a friends-only profile',
+    strangerProfile.rows[0].payload.statsVisible === true &&
+      typeof strangerProfile.rows[0].payload.totalXp === 'number' &&
+      strangerProfile.rows[0].payload.level !== null &&
+      strangerProfile.rows[0].payload.achievementsVisible === false &&
+      typeof strangerProfile.rows[0].payload.achievementsTotal === 'number' &&
+      strangerProfile.rows[0].payload.achievementList.length === 0,
+    'a stranger can read account stats including the achievement count, but not friends-only achievement cards',
     JSON.stringify(strangerProfile.rows[0].payload),
   );
 
@@ -2725,8 +2906,10 @@ try {
     [user2Name],
   );
   check(
-    privateFriend.rows[0].payload.statsVisible === false,
-    'a private profile hides stats even from a friend',
+    privateFriend.rows[0].payload.statsVisible === false &&
+      privateFriend.rows[0].payload.achievementsVisible === false &&
+      privateFriend.rows[0].payload.achievements === null,
+    'a private profile hides stats and achievements even from a friend',
   );
   await db.exec('reset role');
   await db.query(
@@ -2740,8 +2923,10 @@ try {
     [user2Name],
   );
   check(
-    publicProfile.rows[0].payload.statsVisible === true,
-    'a public profile is visible to any signed-in player',
+    publicProfile.rows[0].payload.statsVisible === true &&
+      publicProfile.rows[0].payload.achievementsVisible === true &&
+      Array.isArray(publicProfile.rows[0].payload.achievementList),
+    'a public profile shares stats and achievements with any signed-in player',
   );
 
   await db.exec('reset role');
@@ -3139,8 +3324,8 @@ try {
   check(
     overviewPayload.players.total >= 4 &&
       overviewPayload.players.staff >= 1 &&
-      overviewPayload.content.lessons === 57 &&
-      overviewPayload.content.questions === 231 &&
+      overviewPayload.content.lessons === 157 &&
+      overviewPayload.content.questions === 1231 &&
       typeof overviewPayload.activity.xpAwarded === 'number',
     'developer overview returns player, activity, and content totals',
     JSON.stringify(overviewPayload),
@@ -3285,8 +3470,8 @@ try {
   const adminOverviewPayload = adminOverview.rows[0].payload;
   check(
     adminOverviewPayload.players.total >= 4 &&
-      adminOverviewPayload.content.lessons === 57 &&
-      adminOverviewPayload.content.questions === 231,
+      adminOverviewPayload.content.lessons === 157 &&
+      adminOverviewPayload.content.questions === 1231,
     'admin overview reads live player and content totals',
     JSON.stringify(adminOverviewPayload.content),
   );
@@ -3556,10 +3741,10 @@ try {
   const gamification = await db.query('select public.admin_get_gamification() as payload');
   const gamificationPayload = gamification.rows[0].payload;
   check(
-    gamificationPayload.quests.length >= 6 && gamificationPayload.shopItems.length === 2 &&
+    gamificationPayload.quests.length >= 6 && gamificationPayload.shopItems.length >= 2 &&
       gamificationPayload.heartSettings.editable === true &&
       gamificationPayload.heartSettings.regenerationMinutes === 30 &&
-      gamificationPayload.shopItems.every((item) => item.rarity === 'common'),
+      gamificationPayload.shopItems.some((item) => item.rarity === 'common'),
     'gamification catalog reads quests, shop rarity, and live Heart settings',
     JSON.stringify(gamificationPayload.heartSettings),
   );
@@ -3898,6 +4083,20 @@ try {
         'https://example.test/journey-mobile.webp',
     'public site content exposes both global backgrounds for every subject map',
   );
+
+  await asUser(user2);
+  await expectError(
+    'a regular player cannot change the global background',
+    `select public.admin_save_site_settings($1::jsonb, 'Uji akses background pemain')`,
+    [
+      JSON.stringify({
+        siteName: 'Lentera',
+        backgroundDesktopUrl: 'https://example.test/player-background.webp',
+      }),
+    ],
+    'admin_permission_denied',
+  );
+  await asUser(user1);
 
   await expectError(
     'an insecure background URL is rejected',
@@ -4689,6 +4888,542 @@ try {
     'bulk delete leaves other players’ notifications untouched',
   );
 
+  // -------------------------------------------------------------------------
+  // Item system: one catalog feeds shop, inventory, quick slots, hints, event.
+  // -------------------------------------------------------------------------
+  const hintItem = await db.query("select id from public.shop_items where slug = 'lampu-petunjuk'");
+  const hintId = hintItem.rows[0]?.id;
+  check(Boolean(hintId), 'Lampu Petunjuk exists in the shared item catalog');
+  await db.query(
+    `insert into public.user_wallets (user_id, coins)
+     values ($1, 1000)
+     on conflict (user_id) do update set coins = 1000`,
+    [user1],
+  );
+  await db.query('delete from public.user_inventory where user_id = $1 and item_id = $2', [user1, hintId]);
+  await db.query('delete from public.user_quick_items where user_id = $1', [user1]);
+  await db.query('delete from public.item_usage_log where user_id = $1', [user1]);
+
+  await db.exec('set role authenticated');
+  await asUser(user1);
+  const catalog = await db.query('select public.get_shop_catalog() as payload');
+  const catalogItem = catalog.rows[0].payload.items.find((entry) => entry.slug === 'lampu-petunjuk');
+  check(
+    catalogItem?.kind === 'hint_reveal' &&
+      catalogItem.effectType === 'hint_reveal_answer' &&
+      catalogItem.category === 'support',
+    'shop catalog exposes the hint item under Item Pendukung',
+    JSON.stringify(catalogItem),
+  );
+
+  const buyOne = await db.query('select public.purchase_shop_item($1) as payload', [hintId]);
+  check(
+    buyOne.rows[0].payload.quantity === 1 && buyOne.rows[0].payload.coinBalance === 750,
+    'buying a Lamp charges the server price and adds one item',
+    JSON.stringify(buyOne.rows[0].payload),
+  );
+  const buyTwo = await db.query('select public.purchase_shop_item($1) as payload', [hintId]);
+  check(
+    buyTwo.rows[0].payload.quantity === 2 && buyTwo.rows[0].payload.coinBalance === 500,
+    'second purchase stacks onto the same catalog item',
+    JSON.stringify(buyTwo.rows[0].payload),
+  );
+
+  const inventory = await db.query('select public.get_my_inventory() as payload');
+  const invItem = inventory.rows[0].payload.items.find((entry) => entry.slug === 'lampu-petunjuk');
+  check(invItem?.quantity === 2, 'inventory reads the real owned quantity', JSON.stringify(invItem));
+
+  const equipped = await db.query('select public.set_quick_item(1, $1) as payload', [hintId]);
+  check(
+    equipped.rows[0].payload.slots[0].item?.quantity === 2,
+    'quick slot persists the equipped item and count',
+    JSON.stringify(equipped.rows[0].payload.slots[0]),
+  );
+  const afterReload = await db.query('select public.get_quick_items() as payload');
+  check(
+    afterReload.rows[0].payload.slots[0].item?.id === hintId,
+    'quick slot configuration survives a reload',
+  );
+
+  // Two independent active attempts let the same Lamp be spent on two questions.
+  await db.exec('reset role');
+  await db.query(
+    "update public.lesson_attempts set status = 'abandoned' where user_id = $1 and status = 'in_progress'",
+    [user1],
+  );
+  const lessonQuestions = await db.query(
+    `select distinct on (lesson_id) id, lesson_id from public.questions
+     where lesson_id is not null
+     order by lesson_id, id limit 2`,
+  );
+  const firstQuestion = lessonQuestions.rows[0];
+  const secondQuestion = lessonQuestions.rows[1];
+  const attempts = [];
+  for (const question of [firstQuestion, secondQuestion]) {
+    const attempt = await db.query(
+      `insert into public.lesson_attempts (user_id, lesson_id, node_id, total_count, max_score)
+       values ($1, $2, (select id from public.learning_nodes where lesson_id = $2 limit 1), 1, 0)
+       returning id`,
+      [user1, question.lesson_id],
+    );
+    attempts.push({ attemptId: attempt.rows[0].id, questionId: question.id });
+  }
+  await db.exec('set role authenticated');
+  await asUser(user1);
+
+  const hintUse = await db.query(
+    'select public.use_hint_item($1, $2, $3, $4) as payload',
+    [hintId, 'lesson', attempts[0].attemptId, attempts[0].questionId],
+  );
+  const hintPayload = hintUse.rows[0].payload;
+  check(
+    hintPayload.quantity === 1 &&
+      (hintPayload.answerText.length > 0 || hintPayload.optionId || hintPayload.pairs.length > 0),
+    'using one Lamp reveals the official answer and decrements to one',
+    JSON.stringify(hintPayload),
+  );
+
+  const repeatHint = await db.query(
+    'select public.use_hint_item($1, $2, $3, $4) as payload',
+    [hintId, 'lesson', attempts[0].attemptId, attempts[0].questionId],
+  );
+  check(
+    repeatHint.rows[0].payload.alreadyRevealed === true &&
+      repeatHint.rows[0].payload.quantity === 1,
+    'the same question never consumes a second Lamp',
+    JSON.stringify(repeatHint.rows[0].payload),
+  );
+
+  const secondHint = await db.query(
+    'select public.use_hint_item($1, $2, $3, $4) as payload',
+    [hintId, 'lesson', attempts[1].attemptId, attempts[1].questionId],
+  );
+  check(
+    secondHint.rows[0].payload.quantity === 0,
+    'second Lamp is spent on a different question',
+    JSON.stringify(secondHint.rows[0].payload),
+  );
+
+  const emptySlots = await db.query('select public.get_quick_items() as payload');
+  check(
+    emptySlots.rows[0].payload.slots[0].item === null,
+    'slot becomes empty when the owned count reaches zero',
+    JSON.stringify(emptySlots.rows[0].payload.slots[0]),
+  );
+  await expectError(
+    'using a Lamp at zero quantity is rejected',
+    'select public.use_hint_item($1, $2, $3, $4)',
+    [hintId, 'lesson', attempts[1].attemptId, attempts[1].questionId],
+    'quick_item_not_equipped',
+  );
+
+  // Back to two owned Lamps for the event/claim checks.
+  await db.exec('reset role');
+  await db.query(
+    `insert into public.user_inventory (user_id, item_id, quantity)
+     values ($1, $2, 2)
+     on conflict (user_id, item_id) do update set quantity = 2`,
+    [user1, hintId],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+  await db.query('select public.set_quick_item(2, $1)', [hintId]);
+  const beforeEvent = await db.query('select public.get_my_inventory() as payload');
+
+  await db.exec('reset role');
+  const week = await db.query('select public.league_week_start(now()) as week');
+  await db.query(
+    "insert into public.user_xp_ledger (user_id, amount, source) values ($1, 50, 'lesson')",
+    [user1],
+  );
+  await db.query(
+    `update public.game_events
+     set reward_item_id = $1, reward_item_quantity = 3, target_xp = 20
+     where week_start = $2`,
+    [hintId, week.rows[0].week],
+  );
+  await db.query(
+    'delete from public.user_event_claims where user_id = $1 and event_id = (select id from public.game_events where week_start = $2)',
+    [user1, week.rows[0].week],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+  const claimOne = await db.query('select public.claim_event_reward() as payload');
+  const afterClaim = await db.query('select public.get_my_inventory() as payload');
+  const claimedItem = afterClaim.rows[0].payload.items.find((entry) => entry.slug === 'lampu-petunjuk');
+  const beforeItem = beforeEvent.rows[0].payload.items.find((entry) => entry.slug === 'lampu-petunjuk');
+  check(
+    claimOne.rows[0].payload.alreadyClaimed === false &&
+      claimedItem.quantity === beforeItem.quantity + 3,
+    'event claim adds the configured real item quantity',
+    JSON.stringify({ claim: claimOne.rows[0].payload, before: beforeItem, after: claimedItem }),
+  );
+  const claimAgain = await db.query('select public.claim_event_reward() as payload');
+  const afterSecond = await db.query('select public.get_my_inventory() as payload');
+  const reItem = afterSecond.rows[0].payload.items.find((entry) => entry.slug === 'lampu-petunjuk');
+  check(
+    claimAgain.rows[0].payload.alreadyClaimed === true && reItem.quantity === claimedItem.quantity,
+    'event reward cannot be claimed twice',
+    JSON.stringify({ claim: claimAgain.rows[0].payload, after: reItem }),
+  );
+
+  await expectError(
+    'players cannot update inventory directly',
+    'update public.user_inventory set quantity = 99 where user_id = $1 and item_id = $2',
+    [user1, hintId],
+    'permission denied',
+  );
+  await expectError(
+    'players cannot edit item usage history',
+    'delete from public.item_usage_log where user_id = $1',
+    [user1],
+    'permission denied',
+  );
+
+  await asUser(user2);
+  const otherInventory = await db.query('select public.get_my_inventory() as payload');
+  check(
+    !otherInventory.rows[0].payload.items.some((entry) => entry.slug === 'lampu-petunjuk'),
+    'another account has a separate inventory',
+  );
+  const otherSlots = await db.query('select public.get_quick_items() as payload');
+  check(
+    otherSlots.rows[0].payload.slots.every((slot) => slot.item === null),
+    'another account has separate quick slots',
+  );
+
+  // -------------------------------------------------------------------------
+  // Heart Shield: manual activation, one protected mistake, then retry.
+  // -------------------------------------------------------------------------
+  await db.exec('reset role');
+  const shieldItem = await db.query("select id from public.shop_items where slug = 'heart-shield'");
+  const shieldId = shieldItem.rows[0]?.id;
+  check(Boolean(shieldId), 'Heart Shield exists in the shared item catalog');
+
+  const shieldQuestion = await db.query(`
+    select q.id as question_id, q.lesson_id, q.points, n.id as node_id,
+      (select o.id from public.question_options o
+       where o.question_id = q.id and o.is_correct order by o.sort_order limit 1) as correct_id,
+      (select o.id from public.question_options o
+       where o.question_id = q.id and not o.is_correct order by o.sort_order limit 1) as wrong_id
+    from public.questions q
+    join public.lessons l on l.id = q.lesson_id
+    join public.learning_nodes n on n.lesson_id = l.id
+    where q.type = 'multiple_choice'
+      and q.is_active
+      and l.hearts_enabled
+    limit 1
+  `);
+  const shieldQ = shieldQuestion.rows[0];
+  check(
+    Boolean(shieldQ?.correct_id && shieldQ?.wrong_id),
+    'Heart Shield test finds a graded multiple-choice question',
+  );
+
+  const createShieldAttempt = async () => {
+    await db.exec('reset role');
+    const row = await db.query(
+      `insert into public.lesson_attempts (user_id, lesson_id, node_id, total_count, max_score)
+       values ($1, $2, $3, 1, $4) returning id`,
+      [user1, shieldQ.lesson_id, shieldQ.node_id, shieldQ.points],
+    );
+    await db.exec('set role authenticated');
+    await asUser(user1);
+    return row.rows[0].id;
+  };
+
+  await db.query(
+    'update public.lesson_attempts set status = $1 where user_id = $2 and status = $3',
+    ['abandoned', user1, 'in_progress'],
+  );
+  await db.query(
+    'update public.user_hearts set current_hearts = 5, last_refill_at = now() where user_id = $1',
+    [user1],
+  );
+  await db.query('delete from public.heart_shield_activations where user_id = $1', [user1]);
+  await db.query('delete from public.user_quick_items where user_id = $1', [user1]);
+  await db.query(
+    `insert into public.user_inventory (user_id, item_id, quantity)
+     values ($1, $2, 2)
+     on conflict (user_id, item_id) do update set quantity = 2`,
+    [user1, shieldId],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+  await db.query('select public.set_quick_item(1, $1)', [shieldId]);
+
+  const shieldAttemptId = await createShieldAttempt();
+
+  // A — no activation: a wrong answer follows the normal Heart loss.
+  const unprotected = await db.query(
+    'select public.submit_attempt_answer($1, $2, $3::jsonb) as payload',
+    [shieldAttemptId, shieldQ.question_id, JSON.stringify({ optionId: shieldQ.wrong_id })],
+  );
+  const unprotectedPayload = unprotected.rows[0].payload;
+  const heartsAfterUnprotected = await db.query('select public.get_player_state() as payload');
+  check(
+    unprotectedPayload.isCorrect === false &&
+      unprotectedPayload.heartShieldUsed === false &&
+      unprotectedPayload.canRetry === false &&
+      heartsAfterUnprotected.rows[0].payload.hearts.current === 4,
+    'A: without activation a wrong answer removes one Heart',
+    JSON.stringify({ result: unprotectedPayload, hearts: heartsAfterUnprotected.rows[0].payload.hearts }),
+  );
+
+  await db.exec('reset role');
+  await db.query("update public.lesson_attempts set status = 'abandoned' where id = $1", [shieldAttemptId]);
+  await db.query(
+    'update public.user_hearts set current_hearts = 4, last_refill_at = now() where user_id = $1',
+    [user1],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+
+  // E — activation is free; a correct answer keeps the shield available.
+  const shieldAttemptTwoId = await createShieldAttempt();
+  const activateOne = await db.query(
+    'select public.activate_heart_shield($1, $2, $3) as payload',
+    [shieldId, shieldAttemptTwoId, shieldQ.question_id],
+  );
+  const activateAgain = await db.query(
+    'select public.activate_heart_shield($1, $2, $3) as payload',
+    [shieldId, shieldAttemptTwoId, shieldQ.question_id],
+  );
+  const inventoryWhileActive = await db.query('select public.get_my_inventory() as payload');
+  const shieldWhileActive = inventoryWhileActive.rows[0].payload.items.find(
+    (entry) => entry.slug === 'heart-shield',
+  );
+  check(
+    activateOne.rows[0].payload.quantity === 2 &&
+      activateAgain.rows[0].payload.alreadyActive === true &&
+      activateAgain.rows[0].payload.activationId === activateOne.rows[0].payload.activationId &&
+      shieldWhileActive?.quantity === 2,
+    'activation does not consume the item and is idempotent',
+    JSON.stringify({ first: activateOne.rows[0].payload, second: activateAgain.rows[0].payload }),
+  );
+  const statusActive = await db.query(
+    'select public.get_heart_shield_status($1) as payload',
+    [shieldAttemptTwoId],
+  );
+  check(
+    statusActive.rows[0].payload.active === true && statusActive.rows[0].payload.quantity === 2,
+    'the active shield is persisted for the current lesson attempt',
+    JSON.stringify(statusActive.rows[0].payload),
+  );
+
+  const correctWhileShielded = await db.query(
+    'select public.submit_attempt_answer($1, $2, $3::jsonb) as payload',
+    [shieldAttemptTwoId, shieldQ.question_id, JSON.stringify({ optionId: shieldQ.correct_id })],
+  );
+  const afterCorrectShielded = await db.query('select public.get_my_inventory() as payload');
+  check(
+    correctWhileShielded.rows[0].payload.isCorrect === true &&
+      correctWhileShielded.rows[0].payload.heartShieldUsed === false &&
+      afterCorrectShielded.rows[0].payload.items.find(
+        (entry) => entry.slug === 'heart-shield',
+      )?.quantity === 2,
+    'E: a correct answer does not consume the active shield',
+    JSON.stringify(correctWhileShielded.rows[0].payload),
+  );
+
+  await db.exec('reset role');
+  await db.query("update public.lesson_attempts set status = 'abandoned' where id = $1", [shieldAttemptTwoId]);
+  const cancelledOnEnd = await db.query(
+    "select count(*)::int as count from public.heart_shield_activations where attempt_id = $1 and status = 'cancelled'",
+    [shieldAttemptTwoId],
+  );
+  const quantityAfterEnd = await db.query(
+    'select quantity from public.user_inventory where user_id = $1 and item_id = $2',
+    [user1, shieldId],
+  );
+  check(
+    cancelledOnEnd.rows[0].count === 1 && quantityAfterEnd.rows[0].quantity === 2,
+    'ending a session deactivates an unused shield without consuming it',
+    JSON.stringify({ cancelled: cancelledOnEnd.rows[0].count, quantity: quantityAfterEnd.rows[0].quantity }),
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+
+  // B + F — one protected mistake, retry remains; a further mistake costs a Heart.
+  await db.exec('reset role');
+  await db.query(
+    'update public.user_hearts set current_hearts = 5, last_refill_at = now() where user_id = $1',
+    [user1],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+  const shieldAttemptThreeId = await createShieldAttempt();
+  await db.query('select public.activate_heart_shield($1, $2, $3)', [
+    shieldId,
+    shieldAttemptThreeId,
+    shieldQ.question_id,
+  ]);
+  const protectedWrong = await db.query(
+    'select public.submit_attempt_answer($1, $2, $3::jsonb) as payload',
+    [shieldAttemptThreeId, shieldQ.question_id, JSON.stringify({ optionId: shieldQ.wrong_id })],
+  );
+  const protectedPayload = protectedWrong.rows[0].payload;
+  const heartsAfterProtected = await db.query('select public.get_player_state() as payload');
+  const inventoryAfterProtected = await db.query('select public.get_my_inventory() as payload');
+  const shieldAfterProtected = inventoryAfterProtected.rows[0].payload.items.find(
+    (entry) => entry.slug === 'heart-shield',
+  );
+  check(
+    protectedPayload.isCorrect === false &&
+      protectedPayload.heartShieldUsed === true &&
+      protectedPayload.canRetry === true &&
+      heartsAfterProtected.rows[0].payload.hearts.current === 5 &&
+      shieldAfterProtected?.quantity === 1,
+    'B: an active shield blocks the Heart loss and consumes exactly one item',
+    JSON.stringify({ result: protectedPayload, hearts: heartsAfterProtected.rows[0].payload.hearts }),
+  );
+
+  const retryWrong = await db.query(
+    'select public.submit_attempt_answer($1, $2, $3::jsonb) as payload',
+    [shieldAttemptThreeId, shieldQ.question_id, JSON.stringify({ optionId: shieldQ.wrong_id })],
+  );
+  const retryPayload = retryWrong.rows[0].payload;
+  const heartsAfterRetry = await db.query('select public.get_player_state() as payload');
+  check(
+    retryPayload.retry === true &&
+      retryPayload.heartShieldUsed === false &&
+      retryPayload.canRetry === false &&
+      heartsAfterRetry.rows[0].payload.hearts.current === 4,
+    'F: after the shield is spent, a wrong retry removes a Heart normally',
+    JSON.stringify({ result: retryPayload, hearts: heartsAfterRetry.rows[0].payload.hearts }),
+  );
+
+  await db.exec('reset role');
+  await db.query("update public.lesson_attempts set status = 'abandoned' where id = $1", [shieldAttemptThreeId]);
+  await db.query(
+    'update public.user_hearts set current_hearts = 4, last_refill_at = now() where user_id = $1',
+    [user1],
+  );
+  await db.exec('set role authenticated');
+  await asUser(user1);
+
+  // C + D — retry correctly on the same question; the last shield is spent.
+  const shieldAttemptFourId = await createShieldAttempt();
+  await db.query('select public.activate_heart_shield($1, $2, $3)', [
+    shieldId,
+    shieldAttemptFourId,
+    shieldQ.question_id,
+  ]);
+  await db.query('select public.submit_attempt_answer($1, $2, $3::jsonb)', [
+    shieldAttemptFourId,
+    shieldQ.question_id,
+    JSON.stringify({ optionId: shieldQ.wrong_id }),
+  ]);
+  const retryCorrect = await db.query(
+    'select public.submit_attempt_answer($1, $2, $3::jsonb) as payload',
+    [shieldAttemptFourId, shieldQ.question_id, JSON.stringify({ optionId: shieldQ.correct_id })],
+  );
+  const retryCorrectPayload = retryCorrect.rows[0].payload;
+  const attemptAfterRetry = await db.query(
+    'select correct_count, score from public.lesson_attempts where id = $1',
+    [shieldAttemptFourId],
+  );
+  const emptyShield = await db.query('select public.get_my_inventory() as payload');
+  check(
+    retryCorrectPayload.isCorrect === true &&
+      retryCorrectPayload.retry === true &&
+      retryCorrectPayload.canRetry === false &&
+      attemptAfterRetry.rows[0].correct_count === 1 &&
+      attemptAfterRetry.rows[0].score === shieldQ.points &&
+      !emptyShield.rows[0].payload.items.some((entry) => entry.slug === 'heart-shield'),
+    'C+D: a correct retry advances normally and the last shield reaches zero',
+    JSON.stringify({ result: retryCorrectPayload, attempt: attemptAfterRetry.rows[0] }),
+  );
+
+  const statusAfterUse = await db.query(
+    'select public.get_heart_shield_status($1) as payload',
+    [shieldAttemptFourId],
+  );
+  check(statusAfterUse.rows[0].payload.active === false, 'used shield is no longer active');
+  await expectError(
+    'a player with no shield cannot activate protection',
+    'select public.activate_heart_shield($1, $2, $3)',
+    [shieldId, shieldAttemptFourId, shieldQ.question_id],
+    'quick_item_not_equipped',
+  );
+  await expectError(
+    'players cannot insert shield activation rows directly',
+    'insert into public.heart_shield_activations (user_id, attempt_id, item_id) values ($1, $2, $3)',
+    [user1, shieldAttemptFourId, shieldId],
+    'permission denied',
+  );
+
+  await db.exec('reset role');
+  await db.query("update public.lesson_attempts set status = 'abandoned' where id = $1", [shieldAttemptFourId]);
+  // -------------------------------------------------------------------------
+  // Admin item center: catalog save, shop visibility, distribution, event reward.
+  // -------------------------------------------------------------------------
+  await db.exec('reset role');
+  await db.query("update public.user_roles set role = 'admin' where user_id = $1", [user1]);
+  await db.exec('set role authenticated');
+  await asUser(user1);
+
+  const adminCatalog = await db.query('select public.admin_get_items() as payload');
+  const adminHint = adminCatalog.rows[0].payload.items.find(
+    (entry) => entry.slug === 'lampu-petunjuk',
+  );
+  check(
+    adminHint?.effectType === 'hint_reveal_answer' && adminHint?.ownedBy >= 1,
+    'admin item catalog reads the same Lamp row and ownership count',
+    JSON.stringify(adminHint),
+  );
+
+  await db.query('select public.admin_save_item($1::jsonb, $2) as payload', [
+    JSON.stringify({ ...adminHint, priceCoins: 300, isShopVisible: false }),
+    'Uji visibilitas toko',
+  ]);
+  await asUser(user2);
+  const hiddenCatalog = await db.query('select public.get_shop_catalog() as payload');
+  check(
+    !hiddenCatalog.rows[0].payload.items.some((entry) => entry.slug === 'lampu-petunjuk'),
+    'disabling shop visibility removes the item from the player shop',
+  );
+  await expectError(
+    'a hidden item cannot be purchased',
+    'select public.purchase_shop_item($1)',
+    [hintId],
+    'shop_item_not_found',
+  );
+
+  await asUser(user1);
+  await db.query('select public.admin_save_item($1::jsonb, $2) as payload', [
+    JSON.stringify({ ...adminHint, priceCoins: 250, isShopVisible: true }),
+    'Pulihkan visibilitas toko',
+  ]);
+  const distributed = await db.query(
+    'select public.admin_distribute_item($1, $2, $3, $4) as payload',
+    [user2Name, hintId, 2, 'Uji distribusi item'],
+  );
+  check(
+    distributed.rows[0].payload.quantity === 2,
+    'admin distribution adds the real item quantity to a player bag',
+    JSON.stringify(distributed.rows[0].payload),
+  );
+
+  const eventReward = await db.query(
+    'select public.admin_set_event_reward($1, $2, $3, $4) as payload',
+    [
+      (await db.query('select id from public.game_events where week_start = $1', [
+        week.rows[0].week,
+      ])).rows[0].id,
+      hintId,
+      5,
+      'Uji hadiah event',
+    ],
+  );
+  check(
+    eventReward.rows[0].payload.reward_item_quantity === 5,
+    'admin can link the same catalog item as an event reward',
+    JSON.stringify(eventReward.rows[0].payload),
+  );
+
+  await db.exec('reset role');
+  await db.query("update public.user_roles set role = 'player' where user_id = $1", [user1]);
   await db.query("update public.user_roles set role = 'player' where user_id = $1", [user1]);
 
   if (failures.length > 0) {

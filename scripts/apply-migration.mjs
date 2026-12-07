@@ -291,7 +291,7 @@ async function verify() {
     const { data, error } = await supabase
       .from('subject_overview')
       .select('slug, learn_category, level_count, lesson_count, question_count')
-      .eq('slug', 'pendidikan-agama-islam')
+      .eq('slug', 'agama')
       .maybeSingle();
 
     if (error) throw new Error(`katalog belum terbaca pemain: ${error.message}`);
@@ -309,7 +309,7 @@ async function verify() {
     }
 
     console.log(
-      `\nok   PAI di tab agama — ${data.level_count} level, ${data.lesson_count} lesson, ${data.question_count} soal`,
+      `\nok   PAI di tab ${data.learn_category} — ${data.level_count} level, ${data.lesson_count} lesson, ${data.question_count} soal`,
     );
   } catch (error) {
     console.error(`\nFAIL ${error.message}`);

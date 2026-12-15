@@ -1,62 +1,28 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { Json } from '../types/database';
 
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Aksi developer gagal.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
-}
-
 /**
- * Semua aksi dashboard lewat RPC security definer. Browser tidak pernah
- * menulis audit log, saldo, atau hadiah secara langsung.
+ * Semua aksi dashboard lewat backend yang memanggil RPC security-definer.
+ * Browser tidak pernah menulis audit log, saldo, atau hadiah secara langsung.
  */
 export const developerRepository = {
-  async getOverview(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_developer_overview');
-    if (error) raise(error);
-    return data;
+  getOverview(): Promise<Json> {
+    return apiClient.get<Json>('/developer/overview');
   },
 
-  async getUsers(query: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_developer_users', {
-      p_query: query,
-    });
-    if (error) raise(error);
-    return data;
+  getUsers(query: string): Promise<Json> {
+    return apiClient.get<Json>('/developer/users', { query });
   },
 
-  async getAuditLogs(limit = 30): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_audit_logs', {
-      p_limit: limit,
-    });
-    if (error) raise(error);
-    return data;
+  getAuditLogs(limit = 30): Promise<Json> {
+    return apiClient.get<Json>('/developer/audit-logs', { limit });
   },
 
-  async grantReward(
-    userId: string,
-    coins: number,
-    xp: number,
-    reason: string,
-  ): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('grant_reward', {
-      p_user_id: userId,
-      p_coins: coins,
-      p_xp: xp,
-      p_reason: reason,
-    });
-    if (error) raise(error);
-    return data;
+  grantReward(userId: string, coins: number, xp: number, reason: string): Promise<Json> {
+    return apiClient.post<Json>('/developer/rewards', { userId, coins, xp, reason });
   },
 
-  async broadcastNotification(title: string, body: string, link: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('broadcast_notification', {
-      p_title: title,
-      p_body: body,
-      p_link: link,
-    });
-    if (error) raise(error);
-    return data;
+  broadcastNotification(title: string, body: string, link: string): Promise<Json> {
+    return apiClient.post<Json>('/developer/notifications', { title, body, link });
   },
 };

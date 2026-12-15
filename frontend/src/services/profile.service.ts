@@ -52,16 +52,18 @@ export interface OnboardingInput {
 }
 
 export const profileService = {
-  async loadSessionUser(userId: string, email: string): Promise<SessionUser | null> {
-    const [profile, settings, role] = await Promise.all([
-      profileRepository.fetchProfile(userId),
-      profileRepository.fetchSettings(userId),
-      profileRepository.fetchRole(userId).catch(() => 'player' as const),
-    ]);
+  async loadSessionUser(): Promise<SessionUser | null> {
+    // Satu request: backend mengembalikan profil, pengaturan, dan role dari token.
+    const identity = await profileRepository.fetchIdentity();
+    if (!identity.profile || !identity.settings) return null;
 
-    if (!profile || !settings) return null;
-
-    return { id: userId, email, profile, settings, role };
+    return {
+      id: identity.user.id,
+      email: identity.user.email,
+      profile: identity.profile,
+      settings: identity.settings,
+      role: identity.role,
+    };
   },
 
   async saveProfile(user: SessionUser, input: ProfileInput): Promise<ServiceResult<ProfileRow>> {

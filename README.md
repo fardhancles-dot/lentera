@@ -83,7 +83,9 @@ Legenda status: **Implemented** (kode ada), **Tested** (ada bukti eksekusi), **C
 - **TypeScript** (strict) — seluruh logic aplikasi dan game.
 - **Vite 8** — dev server dan build.
 - **Phaser 4.2.1** — area gameplay 2D (stage maskot dan peta petualangan).
-- **Supabase** — PostgreSQL, Auth, dan nanti Storage/Realtime/Edge Functions.
+- **Node 22 + TypeScript** — backend API (`backend/`), tanpa framework HTTP tambahan.
+- **Supabase** — PostgreSQL, Auth, dan Storage. Diakses **hanya oleh backend** lewat anon key
+  + JWT pemain; frontend tidak pernah menerima kredensial ini.
 - **Vitest** — unit test.
 - **Playwright** — smoke test browser (landing); test peta membutuhkan akun E2E.
 
@@ -91,30 +93,66 @@ Node.js **22+** diperlukan (Phaser 4 mensyaratkan Node 22 saat build).
 
 ---
 
+## Arsitektur terpisah
+
+Frontend dan backend adalah dua aplikasi mandiri yang berkomunikasi lewat HTTP API.
+
+- `frontend/` — SPA Vite + TypeScript. Hanya menangani tampilan/interaksi dan memanggil API.
+  Bundle browser **tidak** berisi kredensial database.
+- `backend/` — layanan API Node + TypeScript. Menangani autentikasi, validasi, upload file,
+  dan seluruh akses database. RPC `security definer` + RLS tetap menjadi otoritas aturan
+  bisnis; backend meneruskan JWT pemain sehingga policy database tidak bisa dilewati.
+- `shared/contracts/` — tipe transport yang dipakai kedua sisi (tanpa implementasi).
+- `backend/supabase/` — migration + seed database (tidak berubah oleh pemisahan).
+
+Rincian lengkap: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** dan
+**[docs/MIGRATION_REPORT.md](docs/MIGRATION_REPORT.md)**.
+
 ## Menjalankan proyek
 
 ```bash
-npm install
-cp .env.example .env   # isi kredensial Supabase
-npm run dev
+npm install                        # tooling root (vite, vitest, playwright, tsx)
+cp .env.example .env               # backend: SUPABASE_URL + SUPABASE_ANON_KEY
+cp frontend/.env.example frontend/.env.local   # VITE_API_BASE_URL
+npm run dev:all                    # backend + frontend sekaligus
 ```
 
-Buka `http://localhost:5173`.
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:3001/api/v1` — dokumentasi di `http://localhost:3001/api/docs`
 
-Tanpa kredensial Supabase, aplikasi tetap menampilkan landing page, halaman masuk/daftar
-dengan peringatan, dan panduan setup di `/setup`. Form akun tidak akan mengirim request.
+Menjalankan terpisah (dua terminal):
 
-Panduan lengkap Supabase, migrasi, dan deployment: **[docs/SETUP.md](docs/SETUP.md)**.
-Deployment ganda Vercel + GitHub Pages: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+```bash
+npm run dev:api   # backend saja
+npm run dev       # frontend saja
+```
+
+Setiap bagian juga dapat berdiri sendiri: `cd backend && npm install && npm run dev` atau
+`cd frontend && npm install && npm run dev`.
+
+Tanpa backend yang berjalan, aplikasi tetap menampilkan landing page dan halaman
+masuk/daftar dengan peringatan, serta panduan setup di `/setup`. Form akun tidak akan
+mengirim request.
+
+Panduan Supabase, migrasi, dan environment: **[docs/SETUP.md](docs/SETUP.md)**.
+Deployment terpisah Vercel + GitHub Pages + API: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+Referensi endpoint: **[docs/API.md](docs/API.md)**.
 
 ### Scripts
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run dev` | Dev server Vite. |
-| `npm run build` | Typecheck + build produksi ke `dist/`. |
-| `npm run preview` | Menyajikan hasil build. |
-| `npm run typecheck` | TypeScript tanpa emit. |
+| `npm run dev` | Dev server frontend (Vite). |
+| `npm run dev:api` | Backend API dengan watch + `.env` root. |
+| `npm run dev:all` | Backend + frontend sekaligus (dipakai E2E). |
+| `npm run build` | Typecheck + build frontend ke `frontend/dist/`. |
+| `npm run build:api` | Compile backend ke `backend/dist/`. |
+| `npm run start:api` | Jalankan backend hasil build. |
+| `npm run preview` | Menyajikan hasil build frontend. |
+| `npm run typecheck` | TypeScript frontend + backend tanpa emit. |
+| `npm run verify:api` | Verifikasi API terhadap database nyata (butuh backend berjalan). |
+| `npm run docs:api` | Regenerasi `docs/API.md` dari registry route. |
+| `npm run deploy:connect-api -- <url>` | Hubungkan URL backend ke `.env.local`, Vercel, dan Actions. |
 | `npm test` | Unit test Vitest. |
 | `npm run test:watch` | Unit test mode watch. |
 | `npm run test:e2e` | Smoke test browser via Playwright (memakai Chrome terpasang; butuh `.env` untuk test berakun). |
@@ -130,63 +168,77 @@ Deployment ganda Vercel + GitHub Pages: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.m
 
 ```text
 .
-├── frontend/
+├── frontend/                    # aplikasi mandiri (build → frontend/dist)
 │   ├── index.html
 │   ├── vite.config.ts
+│   ├── package.json             # dependency + script frontend
+│   ├── tsconfig.json
+│   ├── .env.example             # hanya VITE_API_BASE_URL + branding
 │   ├── public/
-│   │   └── favicon.svg + assets/pictures/
 │   └── src/
 │       ├── app/                 # history router + guard akses + cleanup halaman
 │       ├── components/          # ikon SVG, avatar, form, toast, brand art
 │       ├── config/              # brand, env, katalog avatar
-│       ├── game/
-│       │   ├── characters/      # factory Kiko + 13 state animasi
-│       │   ├── adventure/       # layout peta + mount helper Phaser (lazy loaded)
-│       │   ├── scenes/          # scene Phaser peta petualangan
-│       │   ├── mascot/          # stage maskot landing (memakai createKiko)
-│       │   ├── audio/           # text-to-speech untuk model audio
-│       │   ├── practice/        # helper tampilan timer & combo
-│       │   └── minigames/       # renderer DOM per tipe soal + registry
+│       ├── game/                # Phaser (lazy) + renderer mini-game
 │       ├── layouts/             # auth layout, app shell
 │       ├── pages/               # auth, onboarding, beranda, belajar, lesson, latihan, profil
-│       ├── repositories/        # akses data Supabase
-│       ├── services/            # aturan bisnis, lesson engine client, pemetaan error
-│       ├── stores/              # session, player, dan rewards store observable
-│       ├── styles/              # tokens, base, components, layout, pages, practice, social
-│       ├── types/               # tipe database & sesi
-│       ├── utils/               # DOM, validasi
+│       ├── repositories/        # satu-satunya pemanggil endpoint API
+│       ├── services/            # validasi, aturan tampilan, pemetaan error
+│       │   └── api/             # client HTTP, token store, event auth
+│       ├── stores/              # session, player, rewards, notifikasi
+│       ├── styles/
+│       ├── types/               # tipe payload database & sesi
+│       ├── utils/
 │       └── main.ts
-├── backend/
+├── backend/                     # layanan API mandiri (build → backend/dist)
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── Dockerfile               # image produksi multi-stage + healthcheck
+│   ├── Procfile                 # web: node dist/server.js
+│   ├── .env.example             # SUPABASE_URL / ANON_KEY / CORS
+│   ├── src/
+│   │   ├── server.ts            # entry HTTP + docs + graceful shutdown
+│   │   ├── routes.ts            # registry seluruh endpoint
+│   │   ├── config/env.ts
+│   │   ├── data/supabase.ts     # client per-token + verifikasi JWT + storage
+│   │   ├── docs/openapi.ts
+│   │   ├── http/                # router, validasi, error, CORS, respons
+│   │   └── modules/             # auth, profil, kurikulum, gameplay, sosial, admin, storage
 │   └── supabase/
 │       ├── migrations/          # seluruh migration database
-│       ├── seed/                # sumber + generator seed kurikulum
-│       └── .temp/               # cache Supabase CLI (di-ignore)
+│       └── seed/                # sumber + generator seed kurikulum
+├── shared/
+│   └── contracts/api.ts         # tipe kontrak transport (tanpa implementasi backend)
 ├── tests/
 │   ├── unit/                    # unit test Vitest
-│   └── e2e/                     # smoke test Playwright
-├── scripts/                     # verifikasi Supabase, admin, dan smoke test SQL
-├── docs/                        # dokumentasi teknis + laporan audit
-├── package.json
+│   └── e2e/                     # browser test Playwright (menjalankan dua proses)
+├── scripts/                     # verifikasi API, seed, smoke test SQL
+├── docs/                        # dokumentasi teknis + laporan audit & migrasi
+├── package.json                 # orkestrator + tooling QA
 ├── tsconfig.json
 ├── vitest.config.ts
 ├── playwright.config.ts
 ├── vercel.json
-└── .github/workflows/           # deploy GitHub Pages
+└── .github/workflows/           # deploy GitHub Pages (frontend saja)
 ```
 
-Build tetap menghasilkan `dist/` di root, sehingga konfigurasi Vercel dan GitHub Pages tidak
-berubah. `.env` juga tetap di root: Vite membacanya lewat `envDir` dan skrip Node memakai
-`--env-file=.env`. Perintah Supabase CLI dijalankan dari `backend/` (skrip
-`npm run setup:supabase` sudah mengarahkan sendiri).
+Frontend menghasilkan `frontend/dist`, backend menghasilkan `backend/dist`. Vercel dan
+GitHub Pages hanya membangun frontend; keduanya memakai `VITE_API_BASE_URL` yang sama.
+Kredensial Supabase hanya dibaca backend dari `.env` root (atau `backend/.env`). Perintah
+Supabase CLI tetap dijalankan dari `backend/` (skrip `npm run setup:supabase` sudah
+mengarahkan sendiri).
 
 ---
 
 ## Dokumentasi
 
-- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur, alur data, keputusan teknis.
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur baru, lapisan, model kepercayaan, env.
+- [API.md](docs/API.md) — referensi 161 endpoint (dihasilkan dari kode) + aturan auth/CORS.
+- [MIGRATION_REPORT.md](docs/MIGRATION_REPORT.md) — audit, pemetaan fitur, perubahan, bukti uji.
 - [DATABASE.md](docs/DATABASE.md) — skema, RLS, fungsi, cara menambah tabel.
-- [SETUP.md](docs/SETUP.md) — Supabase, email, migrasi, Vercel, troubleshooting.
-- [DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment ganda Vercel + GitHub Pages, CI/CD, environment.
+- [SETUP.md](docs/SETUP.md) — Supabase, email, migrasi, backend + frontend, troubleshooting.
+- [DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment terpisah frontend (Vercel/Pages) + backend API.
+- [DEPLOY_BACKEND_CHECKLIST.md](docs/DEPLOY_BACKEND_CHECKLIST.md) — checklist langkah deploy backend yang belum dijalankan.
 - [SECURITY.md](docs/SECURITY.md) — model keamanan dan batasan yang diketahui.
 - [GAME_DESIGN.md](docs/GAME_DESIGN.md) — identitas visual, maskot, motion.
 - [GAMEPLAY.md](docs/GAMEPLAY.md) — rencana lesson engine & 20 mini-game, status nyata.

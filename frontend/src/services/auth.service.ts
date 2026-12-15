@@ -1,4 +1,6 @@
-import { authRepository } from '../repositories/auth.repository';
+import type { AuthResult } from '../../../shared/contracts/api';
+import { authApi } from './api/auth';
+import { ApiError } from './api/client';
 import type { ServiceResult } from '../types/auth';
 import {
   validateDisplayName,
@@ -35,19 +37,13 @@ export const authService = {
     }
 
     try {
-      const { data, error } = await authRepository.signUp(
+      const result: AuthResult = await authApi.register(
         email.value,
         password.value,
         displayName.value,
       );
 
-      if (error) {
-        return { ok: false, message: mapAuthError(error), field: 'email' };
-      }
-
-      // With email confirmation enabled Supabase returns an empty identity list
-      // for an address that is already registered.
-      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      if (result.emailAlreadyRegistered) {
         return {
           ok: false,
           message: 'Email ini sudah terdaftar. Coba masuk atau atur ulang password.',
@@ -55,10 +51,14 @@ export const authService = {
         };
       }
 
-      return { ok: true, data: { needsEmailConfirmation: !data.session } };
+      return { ok: true, data: { needsEmailConfirmation: Boolean(result.needsEmailConfirmation) } };
     } catch (error) {
       console.error('[auth] register failed', error);
-      return { ok: false, message: 'Tidak dapat menghubungi server. Coba lagi.' };
+      return {
+        ok: false,
+        message: mapAuthError(error as { code?: string; message?: string }),
+        field: 'email',
+      };
     }
   },
 
@@ -68,20 +68,21 @@ export const authService = {
     if (!password) return { ok: false, message: 'Password wajib diisi.', field: 'password' };
 
     try {
-      const { data, error } = await authRepository.signIn(validEmail.value, password);
-      if (error) return { ok: false, message: mapAuthError(error) };
-      if (!data.user) return { ok: false, message: 'Sesi login tidak terbentuk. Coba lagi.' };
-      return { ok: true, data: { userId: data.user.id } };
+      const result = await authApi.login(validEmail.value, password);
+      if (!result.user) return { ok: false, message: 'Sesi login tidak terbentuk. Coba lagi.' };
+      return { ok: true, data: { userId: result.user.id } };
     } catch (error) {
       console.error('[auth] login failed', error);
-      return { ok: false, message: 'Tidak dapat menghubungi server. Coba lagi.' };
+      return {
+        ok: false,
+        message: mapAuthError(error as { code?: string; message?: string }),
+      };
     }
   },
 
   async logout(): Promise<ServiceResult<null>> {
     try {
-      const { error } = await authRepository.signOut();
-      if (error) return { ok: false, message: mapAuthError(error) };
+      await authApi.logout();
       return { ok: true, data: null };
     } catch (error) {
       console.error('[auth] logout failed', error);
@@ -94,25 +95,25 @@ export const authService = {
     if (!validEmail.ok) return { ok: false, message: validEmail.message, field: 'email' };
 
     try {
-      const { error } = await authRepository.requestPasswordReset(validEmail.value);
-      if (error) {
-        const code = (error as { code?: string }).code;
-        if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
-          return { ok: false, message: mapAuthError(error) };
-        }
-        console.warn('[auth] reset request returned an error', error.message);
-      }
-      // Always report success so the form cannot be used to enumerate accounts.
+      await authApi.requestPasswordReset(validEmail.value);
+      // Selalu laporkan sukses agar form tidak dapat dipakai mendaftar akun.
       return { ok: true, data: null };
     } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
+          return { ok: false, message: mapAuthError(error) };
+        }
+        console.warn('[auth] reset request ditolak', error.code);
+        return { ok: true, data: null };
+      }
       console.error('[auth] reset request failed', error);
       return { ok: false, message: 'Tidak dapat menghubungi server. Coba lagi.' };
     }
   },
 
   /**
-   * Exchanges the emailed 6-digit recovery code for a short-lived recovery
-   * session. Supabase verifies the code server-side; the app never sees it.
+   * Menukar kode pemulihan 6 angka dengan sesi. Kode diverifikasi backend
+   * lewat penyedia autentikasi; aplikasi tidak pernah melihatnya.
    */
   async verifyRecoveryOtp(email: string, token: string): Promise<ServiceResult<null>> {
     const validEmail = validateEmail(email);
@@ -122,18 +123,17 @@ export const authService = {
     if (!validToken.ok) return { ok: false, message: validToken.message, field: 'password' };
 
     try {
-      const { data, error } = await authRepository.verifyRecoveryOtp(
-        validEmail.value,
-        validToken.value,
-      );
-      if (error) return { ok: false, message: mapAuthError(error) };
-      if (!data.session) {
+      const result = await authApi.verifyRecoveryOtp(validEmail.value, validToken.value);
+      if (!result.session) {
         return { ok: false, message: 'Kode tidak dapat diverifikasi. Minta kode baru.' };
       }
       return { ok: true, data: null };
     } catch (error) {
       console.error('[auth] verify recovery code failed', error);
-      return { ok: false, message: 'Tidak dapat menghubungi server. Coba lagi.' };
+      return {
+        ok: false,
+        message: mapAuthError(error as { code?: string; message?: string }),
+      };
     }
   },
 
@@ -145,12 +145,14 @@ export const authService = {
     if (!confirm.ok) return { ok: false, message: confirm.message, field: 'password' };
 
     try {
-      const { error } = await authRepository.updatePassword(password);
-      if (error) return { ok: false, message: mapAuthError(error) };
+      await authApi.updatePassword(password);
       return { ok: true, data: null };
     } catch (error) {
       console.error('[auth] update password failed', error);
-      return { ok: false, message: 'Tidak dapat menyimpan password baru. Coba lagi.' };
+      return {
+        ok: false,
+        message: mapAuthError(error as { code?: string; message?: string }),
+      };
     }
   },
 };

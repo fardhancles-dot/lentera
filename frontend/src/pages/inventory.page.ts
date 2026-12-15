@@ -1,139 +1,148 @@
 import type { PageModule } from '../app/router';
-import { icon } from '../components/icons';
-import { RARITY_LABEL, productArt } from '../components/productArt';
-import { storeNav } from '../components/storeNav';
+import { art, icon } from '../components/designArt';
+import { Mascot } from '../components/designMascot';
 import { showToast } from '../components/toast';
-import { pageHeader, renderAppLayout } from '../layouts/appLayout';
+import { renderAppLayout } from '../layouts/appLayout';
 import { rewardsStore } from '../stores/rewards.store';
 import { sessionStore } from '../stores/session.store';
 import type { Inventory, InventoryItem } from '../types/rewards';
-import { groupInventoryItems, inventoryTotal } from '../utils/inventory';
 import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Tas' };
 
-function inventoryCard(
+/** Tab kategori & ikon dari halaman Tas di folder desain. */
+const CATEGORIES = ['Semua Item', 'Skin Karakter', 'Frame Avatar', 'Item Pendukung', 'Paket Spesial'];
+const CATEGORY_ICONS = ['bag', 'shirt', 'frame', 'flask', 'giftl'];
+
+/** Item nyata (potion nyawa & perisai streak) berada di kategori "Item Pendukung". */
+const CATEGORY_BY_CATEGORY: Record<InventoryItem['category'], number> = {
+  support: 3,
+  skin: 1,
+  frame: 2,
+  special: 4,
+};
+
+const LOOK_BY_KIND: Record<
+  InventoryItem['kind'],
+  { artKey: string; tag: string; halo: string; tg: string; tc: string }
+> = {
+  heart_potion: {
+    artKey: 'potion',
+    tag: 'Item',
+    halo: '#c4e2ff',
+    tg: '#d8ecff',
+    tc: '#1d5fa8',
+  },
+  streak_freeze: {
+    artKey: 'okbadge',
+    tag: 'Item',
+    halo: '#c4f5a4',
+    tg: '#d7f3bf',
+    tc: '#2f7a10',
+  },
+  hint_reveal: {
+    artKey: 'bulb',
+    tag: 'Bantuan',
+    halo: '#ffe9a6',
+    tg: '#fff3c4',
+    tc: '#8a6400',
+  },
+  heart_shield: {
+    artKey: 'shield',
+    tag: 'Pelindung',
+    halo: '#c9f7b4',
+    tg: '#dcf8cc',
+    tc: '#2f7a10',
+  },
+};
+
+function itemCard(
   item: InventoryItem,
   activeFreezes: number,
   onUse: (item: InventoryItem) => Promise<void>,
 ): HTMLElement {
+  const look = LOOK_BY_KIND[item.kind];
   const freezeFull = item.kind === 'streak_freeze' && activeFreezes >= 2;
-  const status = freezeFull
-    ? 'Perisai aktif maksimal'
-    : item.kind === 'heart_potion'
-      ? 'Siap digunakan'
-      : 'Siap diaktifkan';
-  const label = freezeFull
-    ? 'Maksimal'
-    : item.kind === 'heart_potion'
-      ? 'Gunakan'
-      : 'Aktifkan';
+  const gameplayOnly = item.kind === 'hint_reveal' || item.kind === 'heart_shield';
+  const label = gameplayOnly
+    ? 'Pakai saat bermain'
+    : freezeFull
+      ? 'Maksimal'
+      : item.kind === 'heart_potion'
+        ? 'Gunakan'
+        : 'Aktifkan';
 
-  const use = el('button', { class: 'btn btn--secondary btn--block', attrs: { type: 'button' } }, [
-    icon(item.kind === 'heart_potion' ? 'heart' : 'shield', 18),
-    label,
-  ]);
-  use.disabled = item.quantity <= 0 || freezeFull;
+  const thumb = el('span', { class: 'bg-th', html: art[look.artKey] ?? '' });
+
+  const tag = el('span', { class: 'tag', text: look.tag });
+  tag.style.setProperty('--tg', look.tg);
+  tag.style.setProperty('--tc', look.tc);
+
+  const use = el('button', { class: 'btn', attrs: { type: 'button' } });
+  use.textContent = label;
+  use.disabled = item.quantity <= 0 || freezeFull || gameplayOnly;
+  if (gameplayOnly) {
+    use.setAttribute(
+      'title',
+      'Pasang item ini ke slot bantuan saat bermain, lalu gunakan dari sana.',
+    );
+  }
 
   use.addEventListener('click', () => {
     if (use.disabled) return;
     use.disabled = true;
-    use.replaceChildren(el('span', { class: 'btn__spinner' }), 'Menggunakan…');
+    use.textContent = 'Menggunakan…';
     void onUse(item).catch(() => {
       use.disabled = false;
-      use.replaceChildren(
-        icon(item.kind === 'heart_potion' ? 'heart' : 'shield', 18),
-        label,
-      );
+      use.textContent = label;
     });
   });
 
-  return el(
+  const detail = el('button', { class: 'btn btn-ghost', attrs: { type: 'button' }, text: 'Detail' });
+  detail.addEventListener('click', () => {
+    showToast(
+      `${item.name} · ${item.quantity} dari ${item.maxStack} di tas. ${item.description}`,
+      'default',
+    );
+  });
+
+  const card = el(
     'article',
     {
-      class: `card inventory-card shop-card--${item.rarity}`,
-      dataset: { kind: item.kind },
-      attrs: { 'aria-label': `${item.name}, ${RARITY_LABEL[item.rarity]}, jumlah ${item.quantity}` },
+      class: 'bg-card',
+      attrs: {
+        'aria-label': `${item.name}. ${item.description} Jumlah ${item.quantity} dari ${item.maxStack}.`,
+      },
     },
     [
-      el('div', { class: 'inventory-card__art' }, [productArt(item)]),
-      el('div', { class: 'inventory-card__top' }, [
-        el('span', { class: 'badge inventory-card__rarity', text: RARITY_LABEL[item.rarity] }),
-        el('span', { class: 'badge inventory-card__qty', text: `${item.quantity}×` }),
+      tag,
+      thumb,
+      el('div', { class: 'bg-tx' }, [
+        el('b', { text: item.name }),
+        el('p', { text: item.description }),
       ]),
-      el('span', { class: `inventory-card__status${freezeFull ? ' inventory-card__status--muted' : ''}` }, [
-        icon(freezeFull ? 'shield' : 'check', 12),
-        status,
-      ]),
-      el('h3', { class: 'inventory-card__title', text: item.name }),
-      el('p', { class: 'inventory-card__body', text: item.description }),
-      el('p', { class: 'inventory-card__meta', text: `Maks. ${item.maxStack} di tas` }),
-      use,
+      el('div', { class: 'bg-act' }, [use, detail]),
     ],
   );
+  card.style.setProperty('--halo', look.halo);
+  return card;
 }
 
-function emptyState(): HTMLElement {
-  return el('div', { class: 'card empty-state' }, [
-    el('span', { class: 'empty-state__art' }, [icon('bag', 34)]),
-    el('h2', { class: 'empty-state__title', text: 'Tas kamu masih kosong' }),
-    el('p', {
-      class: 'empty-state__body',
-      text: 'Kunjungi Toko untuk mendapatkan item pertama kamu.',
-    }),
-    el('a', { class: 'btn btn--secondary', attrs: { href: '/shop' } }, [
-      icon('gift', 18),
-      'Buka Toko',
-    ]),
-  ]);
-}
+/** Kartu ajakan ke toko, sama seperti komponen Bag.ts di folder desain. */
+function moreCard(ctx: Parameters<PageModule['render']>[0]): HTMLElement {
+  const button = el('a', { class: 'btn', attrs: { href: '/shop' } });
+  button.innerHTML = `${icon('cart')}Pergi ke Toko ${icon('arrow')}`;
 
-function errorCard(message: string, retry: () => void): HTMLElement {
-  const button = el('button', { class: 'btn btn--secondary btn--sm', attrs: { type: 'button' } }, [
-    icon('refresh', 16),
-    'Coba lagi',
-  ]);
-  button.addEventListener('click', retry);
-
-  return el('div', { class: 'card empty-state' }, [
-    el('span', { class: 'empty-state__art' }, [icon('alert', 34)]),
-    el('h2', { class: 'empty-state__title', text: 'Tas gagal dimuat' }),
-    el('p', { class: 'empty-state__body', text: message }),
+  const card = el('article', { class: 'bg-card bg-more' }, [
+    el('span', { html: art.backpack ?? '' }),
+    el('p', { html: 'Masih banyak item menarik<br>lainnya di toko!' }),
     button,
   ]);
+  void ctx;
+  return card;
 }
 
-function loading(message: string): HTMLElement {
-  return el('div', { class: 'loading-screen' }, [
-    el('span', { class: 'spinner' }),
-    el('p', { text: message }),
-  ]);
-}
-
-function groupSection(
-  group: ReturnType<typeof groupInventoryItems>[number],
-  activeFreezes: number,
-  onUse: (item: InventoryItem) => Promise<void>,
-): HTMLElement {
-  const quantity = inventoryTotal(group.items);
-
-  return el('section', { class: 'inventory-group' }, [
-    el('div', { class: 'inventory-group__head' }, [
-      el('div', {}, [
-        el('h3', { class: 'inventory-group__title', text: group.title }),
-        el('p', { class: 'inventory-group__note', text: group.note }),
-      ]),
-      el('span', { class: 'inventory-group__count', text: `${quantity} item` }),
-    ]),
-    el(
-      'div',
-      { class: 'inventory-grid' },
-      group.items.map((item) => inventoryCard(item, activeFreezes, onUse)),
-    ),
-  ]);
-}
-
-export function render(ctx: Parameters<PageModule['render']>[0]): void {
+function render(ctx: Parameters<PageModule['render']>[0]): void {
   const user = sessionStore.getState().user;
   if (!user) return;
 
@@ -142,45 +151,50 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     disposed = true;
   });
 
-  const host = el('div', {});
-  const itemCountValue = el('strong', { text: '—' });
-  const freezeValue = el('strong', { text: '—' });
-  const coinValue = el('strong', { text: '—' });
+  let activeCategory = 0;
 
-  const content = el('div', {}, [
-    pageHeader({
-      eyebrow: 'Tas Lentera',
-      title: 'Tas',
-      subtitle: 'Semua item yang kamu miliki, siap dilihat dan digunakan dari satu tempat.',
-    }),
-    storeNav('inventory'),
-    el('div', { class: 'shop-hero inventory-hero' }, [
-      el('div', {}, [
-        el('span', { class: 'shop-hero__eyebrow' }, [icon('bag', 16), 'Isi tas kamu']),
-        el('p', { class: 'shop-hero__value' }, [
-          itemCountValue,
-          el('span', { class: 'inventory-hero__unit', text: ' item' }),
-        ]),
-        el('p', { class: 'shop-hero__hint' }, [
-          freezeValue,
-          ' perisai aktif · ',
-          coinValue,
-          ' Koin tersedia.',
-        ]),
-      ]),
-      el('div', { class: 'shop-hero__actions' }, [
-        el('a', { class: 'btn btn--secondary', attrs: { href: '/shop' } }, [
-          icon('gift', 16),
-          'Kunjungi Toko',
-        ]),
-      ]),
-    ]),
-    host,
+  /* ---------- Hero ---------- */
+  const mascotWrap = el('span', { html: Mascot('peek') });
+  const hero = el('section', { class: 'hero bag-hero' }, [
+    el('span', { class: 'hello plain', text: 'Tas' }),
+    el('h1', { class: 'name', text: 'Tas Saya' }),
+    el('p', { class: 'sub', text: 'Kelola item yang kamu miliki di sini!' }),
+    mascotWrap.firstElementChild ?? el('span'),
+  ]);
+
+  /* ---------- Tab + grid ---------- */
+  const tabs = el('nav', { class: 'tabs', attrs: { 'aria-label': 'Kategori tas' } });
+  const grid = el('section', { class: 'bag-grid', attrs: { id: 'bag-grid' } });
+
+  const tabButtons = CATEGORIES.map((label, index) => {
+    const button = el('button', { class: 'tab', attrs: { type: 'button' } });
+    button.innerHTML = `${icon(CATEGORY_ICONS[index]!, index ? 'ico' : 'ico fill')}${label}`;
+    button.addEventListener('click', () => {
+      if (activeCategory === index) return;
+      activeCategory = index;
+      paintTabs();
+      paintGrid();
+    });
+    return { index, button };
+  });
+
+  const paintTabs = (): void => {
+    for (const { index, button } of tabButtons) {
+      const on = index === activeCategory;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    }
+  };
+
+  const content = el('section', { class: 'content bag' }, [
+    hero,
+    el('div', { class: 'bag-main' }, [tabs, grid]),
   ]);
 
   renderAppLayout(ctx, { active: 'inventory', title: 'Tas', content });
 
-  const use = async (item: InventoryItem) => {
+  /* ---------- Data tas nyata ---------- */
+  const use = async (item: InventoryItem): Promise<void> => {
     try {
       const result = await rewardsStore.useItem(item.id);
       if (disposed) return;
@@ -189,7 +203,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
       } else {
         showToast(`Perisai Streak aktif. Total perisai: ${result.freezes}.`, 'success');
       }
-      paint();
+      paintGrid();
     } catch (error) {
       if (!disposed) {
         showToast(error instanceof Error ? error.message : 'Item gagal digunakan.', 'error');
@@ -198,61 +212,60 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     }
   };
 
-  const paintInventory = (inventory: Inventory) => {
-    itemCountValue.textContent = formatNumber(inventoryTotal(inventory.items));
-    freezeValue.textContent = `${inventory.streakFreezes}/2`;
-    coinValue.textContent = formatNumber(inventory.coins);
-
-    if (inventory.items.length === 0) {
-      host.replaceChildren(emptyState());
-      return;
-    }
-
-    const groups = groupInventoryItems(inventory.items);
-    host.replaceChildren(
-      el('section', { class: 'rewards-section' }, [
-        el('div', { class: 'rewards-section__head' }, [
-          el('h2', { class: 'rewards-section__title', text: 'Barang di tas' }),
-          el('span', {
-            class: 'rewards-section__hint',
-            text: `${formatNumber(inventoryTotal(inventory.items))} item dari server`,
-          }),
-        ]),
-        el(
-          'div',
-          { class: 'inventory-groups' },
-          groups.map((group) => groupSection(group, inventory.streakFreezes, use)),
-        ),
-      ]),
-    );
-  };
-
-  const paint = () => {
+  const paintGrid = (): void => {
     const state = rewardsStore.getState();
-    host.replaceChildren();
 
     if (state.inventoryStatus === 'error') {
-      host.append(errorCard(state.inventoryError ?? 'Tas gagal dimuat.', load));
+      grid.replaceChildren(
+        el('p', {
+          class: 'empty',
+          text: `${state.inventoryError ?? 'Tas gagal dimuat.'} Tekan untuk coba lagi.`,
+        }),
+      );
+      grid.firstElementChild?.addEventListener('click', () => void load());
       return;
     }
 
     if (!state.inventory) {
-      host.append(loading('Memuat tas…'));
+      grid.replaceChildren(el('p', { class: 'empty', text: 'Memuat tas…' }));
       return;
     }
 
-    paintInventory(state.inventory);
+    const inventory: Inventory = state.inventory;
+    const visible = inventory.items.filter(
+      (item) => activeCategory === 0 || CATEGORY_BY_CATEGORY[item.category] === activeCategory,
+    );
+
+    if (visible.length === 0) {
+      grid.replaceChildren(
+        el('p', {
+          class: 'empty',
+          text:
+            activeCategory === 0
+              ? 'Tas kamu masih kosong. Kunjungi Toko untuk mendapatkan item pertama.'
+              : 'Belum ada item di kategori ini.',
+        }),
+      );
+      if (activeCategory === 0) grid.append(moreCard(ctx));
+      return;
+    }
+
+    const cards = visible.map((item) => itemCard(item, inventory.streakFreezes, use));
+    grid.replaceChildren(...cards);
+    if (activeCategory === 0) grid.append(moreCard(ctx));
   };
 
-  const load = async () => {
-    host.replaceChildren(loading('Memuat tas…'));
+  const load = async (): Promise<void> => {
+    grid.replaceChildren(el('p', { class: 'empty', text: 'Memuat tas…' }));
     await rewardsStore.loadInventory(true);
     if (disposed) return;
-    paint();
+    paintGrid();
   };
 
-  paint();
+  tabs.replaceChildren(...tabButtons.map(({ button }) => button));
+  paintTabs();
+  paintGrid();
   void load();
 }
 
-export { meta };
+export { meta, render };

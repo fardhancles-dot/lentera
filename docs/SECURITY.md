@@ -6,16 +6,38 @@
    saldo, XP, atau kepemilikan reward.
 2. **Defense in depth.** RLS membatasi baris, grant kolom membatasi kolom, validasi UI
    hanya untuk kenyamanan.
-3. **Secret tidak pernah ke browser.** Hanya anon/publishable key yang boleh ada di
-   `VITE_*`. `service_role` hanya untuk server/Edge Function.
+3. **Secret tidak pernah ke browser.** Sejak pemisahan frontend/backend, browser tidak
+   menerima kredensial database sama sekali: hanya `VITE_API_BASE_URL`. `SUPABASE_ANON_KEY`
+   dan `service_role` hanya ada di server; `service_role` tidak dipakai runtime API.
 4. **Role dari tabel.** Otoritas role dibaca dari `public.user_roles`, bukan
    `user_metadata` yang dapat diubah pengguna.
 
 ## Yang sudah diterapkan
 
+### Lapisan API
+
+- Seluruh akses database melewati backend (`backend/`); tidak ada endpoint PostgREST/Storage
+  yang dipanggil browser.
+- Backend memverifikasi access token ke penyedia identitas sebelum memakai klien data, lalu
+  meneruskan JWT pemanggil. Karena `service_role` tidak dipakai, RLS, grant kolom, dan RPC
+  `security definer` tetap berlaku meski ada bug pada route.
+- Setiap route privat menolak request tanpa token (`401 authentication_required`).
+- Input divalidasi tipe/panjang/rentang sebelum menyentuh database; update profil/pengaturan
+  memakai allowlist kolom sehingga pemain tidak dapat mengubah `id`, role, atau saldo.
+- Identitas pada query selalu diambil dari token (`/me`, `/progress/*`), bukan dari parameter
+  yang dikirim browser.
+- CORS menolak origin di luar `CORS_ORIGINS` (`403`), rate limit endpoint auth (in-memory,
+  default 30/menit per IP), body JSON dibatasi 2 MB, upload 25 MB, bucket divalidasi
+  (`avatars`, `content-media`) dan path menolak `..`.
+- Token yang sudah logout langsung ditolak (cache verifikasi dibersihkan saat logout).
+
 ### Autentikasi
 
-- Supabase Auth (email + password), session dipersist dan di-refresh otomatis.
+- Backend menangani register, login, logout, refresh, reset password (OTP), dan ganti
+  password lewat penyedia identitas; frontend hanya menyimpan token.
+- Supabase Auth (email + password), session dipersist dan di-refresh otomatis (frontend
+  memperbarui 30 detik sebelum kedaluwarsa).
+- Logout mencabut sesi di penyedia identitas, bukan hanya menghapus token lokal.
 - Konfirmasi email dapat diaktifkan; UI menampilkan status “cek email”.
 - Reset password memakai tautan resmi Supabase. Pesan permintaan reset selalu netral
   untuk mengurangi account enumeration.
@@ -63,7 +85,9 @@
 
 ### Frontend
 
-- Tidak ada `service_role` atau secret di bundle.
+- Tidak ada `service_role`, anon key, URL project, atau secret di bundle — hanya
+  `VITE_API_BASE_URL` (diverifikasi dengan `grep` pada hasil build).
+- Tidak ada SDK database di dependency frontend; seluruh IO lewat `services/api/client.ts`.
 - Halaman privat tidak dirender sebelum guard sesi selesai.
 - Hanya halaman yang relevan dimuat (lazy route), mengurangi permukaan yang tidak perlu.
 - `noopener` tidak diperlukan saat ini karena tidak ada `target=_blank` dinamis.
@@ -76,11 +100,11 @@ Ini harus diselesaikan sebelum fitur terkait dinyatakan selesai:
 | --- | --- | --- |
 | Otoritas XP/Koin/Hearts/Streak/level | XP, Koin, Hearts, Streak, dan level dihitung RPC/trigger server | Client hanya membaca snapshot; tidak ada grant tulis ke Hearts/Streak/wallet. Level diturunkan dari total XP. |
 | Idempotensi reward | Lesson sudah idempoten | `lesson_attempt_id` unik + unique `answer_attempts`; reward lain memakai pola yang sama. |
-| Rate limiting | Hanya bawaan Supabase Auth | Batasi grant/broadcast sensitif di Edge Function sebelum produksi. |
+| Rate limiting | In-memory di backend untuk endpoint auth (per proses) + bawaan Supabase Auth | Pindahkan ke penyimpanan bersama (mis. Redis) bila API dijalankan multi-instance; batasi juga endpoint admin. |
 | Anti-cheat gameplay | Penilaian dan attempt sudah di server; timer belum | Tambah batas waktu wajar dan deteksi request berulang saat mode timed dibuat. |
 | Audit log developer | `audit_logs` staff-only, append-only | Aktor dari `auth.uid()`, role dari `user_roles`; pemain tidak dapat membaca/menulis. Belum ada retensi/arsip otomatis. |
 | Privasi profil | Profil dasar (username, nama, avatar, bio) publik; statistik mengikuti `private`/`friends`/`public` lewat RPC | Email tidak pernah dibagikan; audit ulang bila menambah kolom profil baru. |
-| CSRF | SPA + Bearer token Supabase, tanpa cookie sesi aplikasi | Tidak ada form server-rendered. Tinjau ulang jika cookie dipakai. |
+| CSRF | SPA + Bearer token, tanpa cookie sesi aplikasi | Tidak ada form server-rendered. Bila kelak memakai cookie, tambahkan proteksi CSRF. |
 | CSP | Belum diatur | Tambahkan header CSP di Vercel setelah daftar origin final. |
 | Email provider | Brevo SMTP dipakai untuk email reset password | Kunci SMTP hanya disimpan di konfigurasi Supabase; rotasi bila bocor. Pembatasan IP SMTP dinonaktifkan karena server Supabase memakai IP dinamis. |
 | PWA/offline write | Belum ada | Antrian attempt lokal + validasi server saat sync. |

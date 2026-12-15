@@ -21,10 +21,10 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
         ]),
       ]),
       el('div', { class: 'state-card__icon' }, [icon('settings', 30)]),
-      el('h1', { class: 'state-card__title', text: 'Supabase belum tersambung' }),
+      el('h1', { class: 'state-card__title', text: 'Backend belum tersambung' }),
       el('p', {
         class: 'state-card__body',
-        text: 'Akun, profil, dan penyimpanan cloud membutuhkan project Supabase. Ikuti langkah berikut, lalu muat ulang halaman ini.',
+        text: 'Frontend hanya memanggil API backend. Akun, profil, dan penyimpanan cloud dilayani backend yang terhubung ke database. Ikuti langkah berikut, lalu muat ulang halaman ini.',
       }),
       el('ol', { class: 'setup-list' }, [
         el('li', {}, [
@@ -46,9 +46,22 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
           ]),
         ]),
         el('li', {}, [
-          el('strong', { text: 'Isi file .env' }),
+          el('strong', { text: 'Isi environment backend' }),
+          el('p', {
+            text: 'Kredensial database hanya disimpan di backend. Frontend tidak pernah menerimanya.',
+          }),
           code('cp .env.example .env'),
-          code('VITE_SUPABASE_URL=https://xxxx.supabase.co\nVITE_SUPABASE_ANON_KEY=eyJhbGciOi...'),
+          code('SUPABASE_URL=https://<project-ref>.supabase.co\nSUPABASE_ANON_KEY=<anon-key-dari-dashboard>'),
+        ]),
+        el('li', {}, [
+          el('strong', { text: 'Arahkan frontend ke API' }),
+          code('cp frontend/.env.example frontend/.env.local'),
+          code('VITE_API_BASE_URL=http://localhost:3001/api/v1'),
+        ]),
+        el('li', {}, [
+          el('strong', { text: 'Jalankan kedua bagian' }),
+          code('npm run dev:api   # backend\nnpm run dev       # frontend'),
+          el('p', { text: 'Dokumentasi API tersedia di http://localhost:3001/api/docs.' }),
         ]),
         el('li', {}, [
           el('strong', { text: 'Jalankan migrasi database' }),
@@ -65,8 +78,8 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
           code("select public.bootstrap_developer('email-kamu@contoh.com');"),
         ]),
         el('li', {}, [
-          el('strong', { text: 'Mulai ulang server' }),
-          code('npm run dev'),
+          el('strong', { text: 'Muat ulang halaman ini' }),
+          el('p', { text: 'Setelah backend dan frontend berjalan, halaman ini akan tersambung otomatis.' }),
         ]),
       ]),
       el('div', { class: 'state-card__actions' }, [

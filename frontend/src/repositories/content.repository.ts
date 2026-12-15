@@ -1,42 +1,20 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { Json } from '../types/database';
 
-interface LooseClient {
-  rpc(name: string, args?: Record<string, unknown>): Promise<{ data: Json; error: { message: string; code?: string } | null }>;
-}
-
-function client(): LooseClient {
-  return requireSupabase() as unknown as LooseClient;
-}
-
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Konten situs tidak dapat dimuat.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
-}
-
 /**
- * Public CMS reads. All three RPCs are granted to anon/authenticated and only
- * return published pages, active announcements, and the single site settings row.
+ * Konten publik dibaca dari endpoint tanpa autentikasi; backend hanya
+ * mengembalikan halaman terbit, pengumuman aktif, dan satu baris pengaturan.
  */
 export const contentRepository = {
-  async getSiteContent(): Promise<Json> {
-    const { data, error } = await client().rpc('get_public_site_content');
-    if (error) raise(error);
-    return data;
+  getSiteContent(): Promise<Json> {
+    return apiClient.get<Json>('/content/site');
   },
 
-  async getPage(slug: string): Promise<Json> {
-    const { data, error } = await client().rpc('get_public_page', {
-      p_slug: slug,
-    });
-    if (error) raise(error);
-    return data;
+  getPage(slug: string): Promise<Json> {
+    return apiClient.get<Json>(`/content/pages/${encodeURIComponent(slug)}`);
   },
 
-  async getAnnouncements(): Promise<Json> {
-    const { data, error } = await client().rpc('get_active_announcements');
-    if (error) raise(error);
-    return data;
+  getAnnouncements(): Promise<Json> {
+    return apiClient.get<Json>('/content/announcements');
   },
 };

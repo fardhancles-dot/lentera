@@ -6,10 +6,11 @@ test('practice hub starts a session and grades an answer', async ({ page }) => {
   const session = await login(page);
   test.skip(!session.ok, session.ok ? '' : session.reason);
 
-  // Bahasa Inggris punya bank soal terlengkap, dan mode dengan tombol "Mulai"
-  // tidak meminta pemilihan unit lebih dulu.
+  // Bahasa Inggris punya bank soal terlengkap. Desain baru memakai kartu mode
+  // sebagai tombol mulai (aria-label berisi "Mulai latihan"); mode yang butuh
+  // soal jatuh tempo dinonaktifkan, jadi ambil kartu pertama yang aktif.
   await page.goto('/practice?subject=bahasa-inggris');
-  const start = page.getByRole('button', { name: 'Mulai', exact: true }).first();
+  const start = page.getByRole('button', { name: /Mulai latihan/ }).first();
   await expect(start).toBeEnabled({ timeout: 30_000 });
 
   await start.click();

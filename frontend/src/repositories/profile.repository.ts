@@ -1,4 +1,4 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { AppRole, ProfileRow, UserSettingsRow } from '../types/database';
 
 export interface ProfileUpdate {
@@ -22,111 +22,67 @@ export interface SettingsUpdate {
   following_privacy?: 'public' | 'private';
 }
 
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Permintaan database gagal.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
+export interface IdentityPayload {
+  user: { id: string; email: string };
+  profile: ProfileRow | null;
+  settings: UserSettingsRow | null;
+  role: AppRole;
 }
 
+/** Identitas selalu berasal dari token backend, bukan parameter browser. */
 export const profileRepository = {
-  async fetchProfile(userId: string): Promise<ProfileRow | null> {
-    const { data, error } = await requireSupabase()
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
-    if (error) raise(error);
-    return data;
+  fetchIdentity(): Promise<IdentityPayload> {
+    return apiClient.get<IdentityPayload>('/me');
   },
 
-  async fetchSettings(userId: string): Promise<UserSettingsRow | null> {
-    const { data, error } = await requireSupabase()
-      .from('user_settings')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (error) raise(error);
-    return data;
+  async fetchProfile(_userId: string): Promise<ProfileRow | null> {
+    return (await profileRepository.fetchIdentity()).profile;
   },
 
-  async fetchRole(userId: string): Promise<AppRole> {
-    const { data, error } = await requireSupabase()
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (error) raise(error);
-    return data?.role ?? 'player';
+  async fetchSettings(_userId: string): Promise<UserSettingsRow | null> {
+    return (await profileRepository.fetchIdentity()).settings;
   },
 
-  async updateProfile(userId: string, patch: ProfileUpdate): Promise<ProfileRow> {
-    const { data, error } = await requireSupabase()
-      .from('profiles')
-      .update(patch)
-      .eq('id', userId)
-      .select('*')
-      .single();
-    if (error) raise(error);
-    return data;
+  async fetchRole(_userId: string): Promise<AppRole> {
+    return (await profileRepository.fetchIdentity()).role;
   },
 
-  async updateSettings(userId: string, patch: SettingsUpdate): Promise<UserSettingsRow> {
-    const { data, error } = await requireSupabase()
-      .from('user_settings')
-      .update(patch)
-      .eq('user_id', userId)
-      .select('*')
-      .single();
-    if (error) raise(error);
-    return data;
+  updateProfile(_userId: string, patch: ProfileUpdate): Promise<ProfileRow> {
+    return apiClient.patch<ProfileRow>('/me/profile', patch);
+  },
+
+  updateSettings(_userId: string, patch: SettingsUpdate): Promise<UserSettingsRow> {
+    return apiClient.patch<UserSettingsRow>('/me/settings', patch);
   },
 
   /**
-   * One fixed object per player (`avatars/<uid>/avatar`) with upsert, so old
-   * photos are replaced instead of leaving orphaned files behind. The URL is
-   * cache-busted after every upload because the path never changes.
+   * Satu objek tetap per pemain (`avatars/<uid>/avatar`) dengan upsert, supaya
+   * foto lama diganti dan tidak menjadi file yatim. URL di-cache-bust karena
+   * path-nya tidak berubah.
    */
   async uploadAvatar(userId: string, file: File): Promise<string> {
-    const supabase = requireSupabase();
-    const bucket = supabase.storage.from('avatars');
-    const path = `${userId}/avatar`;
-    const { error } = await bucket.upload(path, file, {
-      upsert: true,
-      contentType: file.type,
-      cacheControl: '3600',
+    const result = await apiClient.upload<{ path: string; url: string }>(
+      '/storage/avatars',
+      file,
+      { query: { path: `${userId}/avatar`, upsert: true } },
+    );
+    return `${result.url}?v=${Date.now()}`;
+  },
+
+  async isUsernameTaken(username: string, _exceptUserId: string): Promise<boolean> {
+    const result = await apiClient.get<{ available: boolean }>('/me/username-available', {
+      username,
     });
-    if (error) raise(error);
-
-    const { data } = bucket.getPublicUrl(path);
-    return `${data.publicUrl}?v=${Date.now()}`;
+    return !result.available;
   },
 
-  async isUsernameTaken(username: string, exceptUserId: string): Promise<boolean> {
-    const { data, error } = await requireSupabase()
-      .from('profiles')
-      .select('id')
-      .eq('username', username)
-      .neq('id', exceptUserId)
-      .maybeSingle();
-    if (error) raise(error);
-    return data !== null;
-  },
-
-  async completeOnboarding(input: {
+  completeOnboarding(input: {
     username: string;
     displayName: string;
     avatarKey: string;
     dailyGoal: number;
     timezone: string;
   }): Promise<ProfileRow> {
-    const { data, error } = await requireSupabase().rpc('complete_onboarding', {
-      p_username: input.username,
-      p_display_name: input.displayName,
-      p_avatar_key: input.avatarKey,
-      p_daily_goal: input.dailyGoal,
-      p_timezone: input.timezone,
-    });
-    if (error) raise(error);
-    return data as ProfileRow;
+    return apiClient.post<ProfileRow>('/me/onboarding', input);
   },
 };

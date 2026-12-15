@@ -12,7 +12,9 @@ test('root entry redirects guests to login and signed-in users to Beranda', asyn
 
   await page.goto('/');
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.locator('.greeting-card')).toBeVisible();
+  // Beranda desain baru: hero sapaan + nama pemain.
+  await expect(page.locator('.content.home .hero')).toBeVisible();
+  await expect(page.locator('.content.home .name')).not.toBeEmpty();
 
   expect(errors.filter((error) => /phaser|audio/i.test(error))).toEqual([]);
 });
@@ -79,9 +81,11 @@ test('adventure map renders every level, scrolls over a fixed backdrop, and fits
   await expect(map.locator('.journey-map__title')).not.toBeEmpty();
   await expect(map.locator('.journey-stop').first()).toBeVisible();
 
-  const stops = map.locator('.journey-stop');
+  // Reward node sudah dipensiunkan dari peta, jadi setiap stop adalah level.
+  const stops = map.locator('.journey-stop--level');
   expect(await stops.count()).toBeGreaterThan(3);
-  await expect(map.locator('.journey-stop--reward').first()).toBeVisible();
+  expect(await map.locator('.journey-stop--reward').count()).toBe(0);
+  await expect(stops.first()).toBeVisible();
 
   const canScroll = await scroll.evaluate((element) => element.scrollHeight > element.clientHeight + 20);
   expect(canScroll).toBe(true);
@@ -136,7 +140,7 @@ test('adventure map renders every level, scrolls over a fixed backdrop, and fits
   });
   expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(2);
 
-  const navItems = page.locator('.bottom-nav__item');
+  const navItems = page.locator('.bnav .nav-item');
   expect(await navItems.count()).toBe(5);
   for (let index = 0; index < (await navItems.count()); index += 1) {
     const itemBox = await navItems.nth(index).boundingBox();

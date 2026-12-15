@@ -2,24 +2,25 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const frontendRoot = fileURLToPath(new URL('.', import.meta.url));
+const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 
 export default defineConfig({
-  // The app lives in frontend/, but env files and the deployment output stay at
-  // the repository root so scripts and both hosting targets keep working.
+  // Frontend adalah root sendiri: env, index.html, dan hasil build ada di sini.
   root: frontendRoot,
-  envDir: fileURLToPath(new URL('..', import.meta.url)),
   server: {
     port: 5173,
-    strictPort: true,
+    strictPort: false,
+    // `../shared` berisi kontrak tipe yang diimpor frontend.
+    fs: { allow: [projectRoot] },
   },
   build: {
     target: 'es2022',
     sourcemap: true,
-    outDir: fileURLToPath(new URL('../dist', import.meta.url)),
+    outDir: fileURLToPath(new URL('dist', import.meta.url)),
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        // Phaser is only fetched when a gameplay/mascot surface mounts.
+        // Phaser hanya diunduh saat permukaan gameplay/maskot dipasang.
         manualChunks: (id) => (id.includes('node_modules/phaser') ? 'phaser' : undefined),
       },
     },

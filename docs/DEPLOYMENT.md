@@ -1,26 +1,29 @@
-# Deployment ganda: Vercel + GitHub Pages
+# Deployment terpisah: frontend (Vercel/Pages) + backend API
 
-Satu repository, satu backend, satu database, dua alamat website.
+Satu repository berisi dua aplikasi yang di-deploy sendiri-sendiri, ditambah satu database.
 
 ## Arsitektur
 
 ```text
 GitHub repository (branch main)
-├── GitHub Actions  → build base /lentera/ → GitHub Pages (statis)
-└── Integrasi Vercel → build base /        → Vercel (statis)
-                                   │
-                                   └── keduanya memakai Supabase yang sama
-                                       (Auth + Postgres + RLS)
+├── GitHub Actions  → build frontend base /lentera/ → GitHub Pages (statis)
+├── Integrasi Vercel → build frontend base /        → Vercel (statis)
+└── Backend API      → Node 22 (`npm run build:api` → `npm start`) di host Node
+                          │
+                          ├── CORS_ORIGINS: daftar frontend yang diizinkan
+                          └── Supabase (Postgres + Auth + Storage)
 ```
 
-**Catatan penting:** proyek ini tidak punya server API sendiri. Frontend memanggil
-Supabase langsung memakai anon key, dan otorisasi data ditegakkan oleh RLS di database.
-Karena itu:
+**Catatan penting:** frontend adalah file statis dan **tidak** memanggil database. Ia
+memanggil API backend dengan Bearer token. Frontend mana pun — Vercel, GitHub Pages, atau
+aplikasi baru — memakai API dan database yang sama selama:
 
-- Tidak ada backend yang berjalan di GitHub Pages (Pages hanya menyajikan file statis).
-- Tidak perlu membuat API terpisah di Vercel; backend bersama adalah project Supabase
-  `xvrnmxbrxhtzzavmrlvy`.
-- Kedua website otomatis memakai database dan sistem akun yang sama.
+- `VITE_API_BASE_URL` menunjuk ke API yang berjalan, dan
+- origin-nya terdaftar di `CORS_ORIGINS` backend.
+
+Hosting backend (Node host, container, atau platform serverless Node) **wajib tersedia**;
+GitHub Pages maupun Vercel statis tidak dapat menjalankan server API. Tanpa API yang hidup,
+aplikasi tetap terbuka tetapi data tidak dapat dimuat.
 
 ## Alamat
 
@@ -31,14 +34,15 @@ Karena itu:
 
 ## Perbedaan build
 
-| Target | Perintah | Base path | Fallback route |
-| --- | --- | --- | --- |
-| Vercel | `npm run build` | `/` | `vercel.json` rewrite ke `index.html` |
-| GitHub Pages | `npm run build:pages` | `/lentera/` | `dist/404.html` hasil salinan `index.html` |
+| Target | Perintah | Base path | Output | Fallback route |
+| --- | --- | --- | --- | --- |
+| Vercel | `npm run build` | `/` | `frontend/dist` | `vercel.json` rewrite ke `index.html` |
+| GitHub Pages | `npm run build:pages` | `/lentera/` | `frontend/dist` | `frontend/dist/404.html` salinan `index.html` |
+| Backend API | `npm run build:api` | — | `backend/dist` | — |
 
 `npm run build:pages` menjalankan `vite build --base=/lentera/` lalu
 `scripts/pages-fallback.mjs` yang menyalin `index.html` menjadi `404.html` dan menulis
-`.nojekyll`. Router aplikasi memakai helper di `frontend/src/app/basePath.ts` untuk membuang prefix
+`.nojekyll` di `frontend/dist`. Router aplikasi memakai helper di `frontend/src/app/basePath.ts` untuk membuang prefix
 saat mencocokkan route dan menambahkannya lagi saat menulis URL, sehingga tautan, refresh,
 dan redirect email tetap benar di sub-path.
 
@@ -49,9 +53,15 @@ Jika nama repository berubah, ganti `/lentera/` di `package.json` (`build:pages`
 
 | Variabel | Dipakai | Rahasia? |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | build Vercel + GitHub Actions | tidak |
-| `VITE_SUPABASE_ANON_KEY` | build Vercel + GitHub Actions | tidak (anon key publik, dilindungi RLS) |
+| `VITE_API_BASE_URL` | build frontend (Vercel + GitHub Actions) | tidak |
 | `VITE_APP_URL` | opsional, override URL redirect auth | tidak |
+| `SUPABASE_URL` | runtime backend | tidak |
+| `SUPABASE_ANON_KEY` | runtime backend | tidak untuk browser — hanya ada di server, tidak pernah masuk bundle |
+| `CORS_ORIGINS` | runtime backend | tidak |
+
+Kredensial Supabase **tidak lagi** dibutuhkan oleh build frontend. Jangan menaruh
+`SUPABASE_ANON_KEY`, `service_role`, atau kunci SMTP di variabel `VITE_*`: semua nilai
+`VITE_*` ikut terkirim ke browser.
 
 Di build GitHub Pages, `VITE_APP_URL` harus memuat sub-path (`https://fardhancles-dot.github.io/lentera`)
 atau dibiarkan kosong agar dihitung otomatis dari origin + base.
@@ -61,14 +71,108 @@ Jangan pernah menaruh service role key atau kunci SMTP di variabel `VITE_*`; sem
 
 ### Vercel
 
-Tambahkan kedua variabel di **Project Settings → Environment Variables** untuk
-Production, Preview, dan Development, lalu redeploy.
+Tambahkan `VITE_API_BASE_URL` di **Project Settings → Environment Variables** untuk
+Production, Preview, dan Development, lalu redeploy. Tambahkan juga URL preview Vercel ke
+`CORS_ORIGINS` backend bila preview perlu memuat data.
 
 ### GitHub Actions
 
-Tambahkan sebagai **repository variables** (Settings → Secrets and variables → Actions →
-Variables): `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`. Workflow juga menerima
-nama yang sama dari Secrets sebagai fallback.
+Tambahkan **repository variable** `VITE_API_BASE_URL` (Settings → Secrets and variables →
+Actions → Variables). Workflow juga menerima nilai yang sama dari Secrets sebagai fallback.
+
+### Backend API
+
+```bash
+npm ci
+npm run build:api
+npm start:api     # PORT default 3001, butuh SUPABASE_URL + SUPABASE_ANON_KEY + CORS_ORIGINS
+```
+
+Pasang health check ke `GET /api/v1/health`; endpoint ini melaporkan apakah konfigurasi
+database sudah terbaca. Dokumentasi runtime tersedia di `/api/docs`.
+
+## Deploy backend API
+
+Backend membutuhkan host yang menjalankan proses Node 22 terus-menerus (bukan hosting
+statis). Dua jalur siap pakai:
+
+### Opsi A — Docker (disarankan)
+
+`backend/Dockerfile` adalah multi-stage build: dependency → compile TypeScript → runtime
+minimal `node:22-alpine`, user non-root, `tini` untuk graceful shutdown, dan health check
+bawaan.
+
+```bash
+docker build -t lentera-api backend
+docker run --rm -p 3001:3001 --env-file .env lentera-api
+curl http://localhost:3001/api/v1/health
+```
+
+Variabel yang wajib diberikan saat run/deploy:
+
+| Variabel | Contoh | Catatan |
+| --- | --- | --- |
+| `SUPABASE_URL` | `https://xxxx.supabase.co` | Jangan pakai `VITE_` prefix. |
+| `SUPABASE_ANON_KEY` | `eyJ...` | Bukan `service_role`. |
+| `CORS_ORIGINS` | `https://lentera-phi.vercel.app,https://fardhancles-dot.github.io` | Origin frontend, dipisah koma. |
+| `PORT` | `3001` | Host biasanya memberi nilai sendiri. |
+| `NODE_ENV` | `production` | Sudah diset di image. |
+
+Health check platform: `GET /api/v1/health` (harus `200` dan
+`"databaseConfigured": true`).
+
+### Opsi B — Procfile / buildpack
+
+`backend/Procfile` berisi `web: node dist/server.js`. Pada host berbasis buildpack:
+
+```text
+Build command : npm ci && npm run build      (dijalankan di backend/)
+Start command : node dist/server.js
+```
+
+Sertakan `backend/package-lock.json` (sudah ada) agar `npm ci` deterministik.
+
+### Setelah backend berjalan
+
+1. Pasang TLS/reverse proxy di depan API (HTTPS wajib untuk produksi).
+2. Tambahkan origin frontend ke `CORS_ORIGINS`, lalu restart.
+3. Hubungkan frontend ke API dengan satu perintah dari root repository:
+
+```bash
+npm run deploy:connect-api -- https://api.contoh.com/api/v1
+```
+
+Perintah itu memeriksa `GET /health`, menulis `frontend/.env.local`, menyetel env Vercel
+(`production`, `preview`, `development`), dan menyetel repository variable GitHub Actions.
+Gunakan `--dry-run` untuk melihat aksinya, atau `--skip-health` bila API belum dapat
+diakses dari mesin ini.
+
+Setelah cutover, hapus kredensial database lama dari hosting frontend:
+
+```bash
+npm run deploy:connect-api -- https://api.contoh.com/api/v1 --remove-legacy
+```
+
+Alasannya: Vite menyuntikkan **semua** variabel `VITE_*` ke `import.meta.env`, termasuk
+yang tidak lagi dipakai kode. Selama `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` masih
+terpasang di Vercel, URL project dan anon key tetap ikut ke bundle. Variabel lama itu aman
+dihapus karena frontend tidak lagi membutuhkannya; nilainya tetap tersimpan di `.env` lokal
+bila ingin rollback. Skrip juga memberi peringatan otomatis bila variabel tersebut masih
+ada.
+
+Jika `gh` belum login, setel manual: **Settings → Secrets and variables → Actions →
+Variables → New repository variable** `VITE_API_BASE_URL`. Workflow juga menerima nilai
+yang sama dari Secrets sebagai fallback.
+
+4. Redeploy frontend (push ke `main`), lalu verifikasi terhadap API produksi:
+
+```bash
+API_BASE_URL=https://api.contoh.com/api/v1 node --env-file=.env scripts/verify-api-separation.mjs
+```
+
+`npm run build:pages` sengaja **gagal** bila `VITE_API_BASE_URL` kosong, karena GitHub
+Pages tidak dapat mem-proxy `/api/*`. Gunakan `ALLOW_SAME_ORIGIN_API=1` hanya bila API
+memang berada di origin yang sama.
 
 ## CI/CD
 
@@ -107,13 +211,19 @@ keamanan tanpa manfaat.
 
 ## CORS dan keamanan
 
-Supabase mengizinkan request browser dari origin mana pun pada endpoint Auth/PostgREST,
-dan pengaturan itu tidak bisa dibatasi per domain dari dashboard. Origin yang diizinkan
-bukan kontrol keamanan di sini: setiap request tetap membawa JWT pengguna, dan RLS
-menentukan baris mana yang boleh dibaca/ditulis. Anon key aman dipublikasikan; service
-role key tidak boleh pernah masuk ke frontend.
+CORS kini ditegakkan oleh backend (`CORS_ORIGINS`). Origin di luar daftar ditolak `403`,
+dan preflight hanya mengembalikan origin yang terdaftar. Pola default mengizinkan
+`localhost`, `*.vercel.app`, dan `*.github.io` agar preview berfungsi; domain produksi
+sebaiknya tetap dicantumkan eksplisit.
+
+CORS bukan satu-satunya kontrol: setiap request membawa JWT pengguna yang diverifikasi
+backend, lalu RLS dan grant kolom menentukan baris/kolom mana yang boleh dibaca atau
+ditulis. Anon key hanya ada di server; `service_role` tidak dipakai runtime sama sekali.
 
 ## Status deployment
+
+Checklist langkah tersisa (deploy backend, env, penghubungan, verifikasi) ada di
+**[DEPLOY_BACKEND_CHECKLIST.md](DEPLOY_BACKEND_CHECKLIST.md)**.
 
 - Repository dibuat publik agar GitHub Pages tersedia pada paket GitHub saat ini.
 - Pages sudah diaktifkan dengan source **GitHub Actions**.
@@ -126,6 +236,20 @@ role key tidak boleh pernah masuk ke frontend.
 - Repository GitHub `fardhancles-dot/lentera` sudah terhubung ke project Vercel. Push ke
   `main` otomatis membuat deployment Production, sedangkan push branch membuat deployment
   Preview. Integrasi ini diverifikasi pada 26 November 2026 lewat commit `725e995`.
+
+> **Pembaruan 11 Desember 2026 — arsitektur terpisah.** Konfigurasi Vercel dan GitHub
+> Pages kini hanya membangun frontend (`frontend/dist`) dan membaca `VITE_API_BASE_URL`.
+> Build sudah diverifikasi lokal, tetapi **backend API belum di-deploy ke host mana pun**
+> dan variabel `VITE_API_BASE_URL` di Vercel/Actions belum diubah. Sampai langkah itu
+> dilakukan, situs produksi akan menampilkan aplikasi tanpa data. Status live di atas
+> adalah catatan sebelum pemisahan.
+>
+> Paket deploy backend sudah tersedia (`backend/Dockerfile`, `backend/Procfile`) dan
+> penghubung env disiapkan lewat `npm run deploy:connect-api -- <url-api>`.
+> Langkah yang tersisa: (1) deploy `backend/` ke host Node, (2) isi `SUPABASE_URL`,
+> `SUPABASE_ANON_KEY`, `CORS_ORIGINS` di host tersebut, (3) jalankan skrip penghubung untuk
+> `VITE_API_BASE_URL` di Vercel + Actions, (4) jalankan `npm run verify:api` terhadap URL
+> produksi. Ketiganya butuh akses ke host/akun dan belum dijalankan dari sesi ini.
 
 ## Integrasi Git Vercel
 

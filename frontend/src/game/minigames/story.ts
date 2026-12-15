@@ -39,6 +39,7 @@ export function createStory({ question, onChange }: MiniGameProps): MiniGameView
     const button = el('button', {
       class: 'play-option',
       attrs: { type: 'button', 'aria-pressed': 'false' },
+      dataset: { optionId: option.id },
     });
     button.append(el('span', { class: 'play-option__label', text: option.label }));
     button.addEventListener('click', () => {

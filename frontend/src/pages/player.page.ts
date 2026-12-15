@@ -1,41 +1,26 @@
 import type { PageModule } from '../app/router';
-import { avatar } from '../components/avatar';
 import { createFollowButton, createFollowPanel, type FollowPanelHandle } from '../components/follow';
 import { icon } from '../components/icons';
-import { createLevelProgress, tierBadge } from '../components/levelProgress';
+import { createProfileView } from '../components/profileView';
 import { showToast } from '../components/toast';
-import { pageHeader, renderAppLayout } from '../layouts/appLayout';
+import { renderAppLayout } from '../layouts/appLayout';
 import { socialService } from '../services/social.service';
 import type { FriendProfile } from '../types/social';
-import { el, formatNumber } from '../utils/dom';
+import { el } from '../utils/dom';
 
-const meta = { title: 'Profil pemain' };
+const meta = { title: 'Profil' };
 
-function stat(label: string, value: string): HTMLElement {
-  return el('div', { class: 'player-stat' }, [
-    el('span', { class: 'player-stat__value', text: value }),
-    el('span', { class: 'player-stat__label', text: label }),
-  ]);
-}
-
-function visibilityLabel(profile: FriendProfile): string {
-  if (profile.visibility === 'private') return 'Privat — hanya pemilik yang melihat statistik.';
-  if (profile.visibility === 'friends') return 'Hanya teman yang melihat statistik.';
-  return 'Statistik terbuka untuk semua pemain.';
-}
+/**
+ * Profil teman memakai komponen desain yang sama dengan profil sendiri
+ * (`createProfileView`). Halaman ini hanya menyiapkan data pemilik profil dan
+ * kontrol sosial milik pengunjung; tidak ada tombol edit atau pengaturan akun.
+ */
 
 function actionSlot(profile: FriendProfile, reload: () => void): HTMLElement {
-  const slot = el('span', { class: 'player-actions' });
-
-  if (profile.isSelf) {
-    slot.append(
-      el('a', { class: 'btn btn--secondary btn--sm', attrs: { href: '/profile/edit' } }, [
-        icon('settings', 16),
-        'Edit Profile',
-      ]),
-    );
-    return slot;
-  }
+  const slot = el('span', {
+    class: 'player-actions',
+    style: { display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' },
+  });
 
   if (profile.isFriend) {
     slot.append(el('span', { class: 'badge', text: 'Teman' }));
@@ -82,11 +67,58 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   const username = ctx.params.username ?? '';
   let disposed = false;
   let followPanel: FollowPanelHandle | null = null;
+  let followDialog: HTMLElement | null = null;
+
+  const closeNetwork = (): void => {
+    followPanel?.destroy();
+    followPanel = null;
+    followDialog?.remove();
+    followDialog = null;
+  };
+
+  const openNetwork = (): void => {
+    if (followDialog) return;
+
+    followPanel = createFollowPanel({ username });
+    const close = el('button', { class: 'btn btn--secondary btn--sm', attrs: { type: 'button' } }, [
+      'Tutup',
+    ]);
+
+    const backdrop = el(
+      'div',
+      { class: 'dialog-backdrop' },
+      [
+        el(
+          'div',
+          { class: 'dialog', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Jejaring' } },
+          [followPanel.element, el('div', { class: 'dialog__actions' }, [close])],
+        ),
+      ],
+    );
+
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') closeNetwork();
+    };
+
+    close.addEventListener('click', closeNetwork);
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) closeNetwork();
+    });
+    document.addEventListener('keydown', onKey);
+    followDialog = backdrop;
+    document.body.append(backdrop);
+    close.focus();
+
+    const destroy = followPanel.destroy;
+    followPanel.destroy = () => {
+      document.removeEventListener('keydown', onKey);
+      destroy();
+    };
+  };
 
   ctx.onCleanup(() => {
     disposed = true;
-    followPanel?.destroy();
-    followPanel = null;
+    closeNetwork();
   });
 
   const slot = el('div', { class: 'loading-screen' }, [
@@ -94,29 +126,73 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     el('p', { text: 'Memuat profil…' }),
   ]);
 
-  const load = () => {
-    followPanel?.destroy();
-    followPanel = null;
+  // Wadah ini sudah memakai kelas desain agar komponen profil dapat dipasang
+  // tanpa membungkusnya lagi ketika data siap.
+  const content = el('section', { class: 'content profile' }, [slot]);
+
+  const load = (): void => {
+    closeNetwork();
     slot.className = 'loading-screen';
     slot.replaceChildren(el('span', { class: 'spinner' }), el('p', { text: 'Memuat profil…' }));
+    content.replaceChildren(slot);
+
     void socialService
       .getFriendProfile(username)
       .then((profile) => {
-        if (disposed || !slot.isConnected) return;
-        slot.className = '';
+        if (disposed || !content.isConnected) return;
+
+        if (profile.isSelf) {
+          ctx.navigate('/profile', { replace: true });
+          return;
+        }
+
         document.title = `${profile.displayName} · Lentera`;
-        followPanel = createFollowPanel({ username: profile.username });
-        slot.replaceChildren(profileCard(profile, load, followPanel.element));
+
+        const view = createProfileView({
+          isOwnProfile: false,
+          identity: {
+            displayName: profile.displayName,
+            username: profile.username,
+            accountNumber: profile.accountNumber,
+            avatarKey: profile.avatarKey,
+            avatarUrl: profile.avatarUrl,
+            joinedAt: profile.createdAt || null,
+          },
+          backHref: '/friends',
+          actions: actionSlot(profile, load),
+          onFollowersClick: openNetwork,
+          onFollowingClick: openNetwork,
+        });
+
+        view.setLevel({
+          level: profile.level,
+          totalXp: profile.totalXp,
+          nextLevelXp: profile.nextLevelXp,
+          progressPercent: profile.levelProgressPercent,
+          streakDays: profile.currentStreak,
+        });
+        view.setSocialCounts(profile.followersCount, profile.followingCount);
+        view.setAchievementSummary(profile.achievements, profile.achievementsTotal);
+        view.setAchievements(
+          profile.achievementList.map((achievement) => ({
+            title: achievement.title,
+            description: achievement.description,
+            unlocked: Boolean(achievement.unlockedAt),
+          })),
+          profile.achievementsVisible ? 'Belum ada prestasi' : 'Prestasi disembunyikan',
+        );
+
+        content.replaceChildren(...Array.from(view.element.childNodes));
       })
       .catch((error: unknown) => {
-        if (disposed || !slot.isConnected) return;
-        slot.className = '';
+        if (disposed || !content.isConnected) return;
+        document.title = 'Profil · Lentera';
         const retry = el('button', { class: 'btn btn--secondary', attrs: { type: 'button' } }, [
           icon('refresh', 18),
           'Coba lagi',
         ]);
         retry.addEventListener('click', load);
-        slot.replaceChildren(
+        content.replaceChildren(
           el('div', { class: 'card empty-state' }, [
             el('span', { class: 'empty-state__art' }, [icon('user', 34)]),
             el('h2', { class: 'empty-state__title', text: 'Profil tidak dapat dimuat' }),
@@ -135,93 +211,8 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
       });
   };
 
-  const content = el('div', {}, [
-    pageHeader({
-      eyebrow: 'Profil pemain',
-      title: 'Komunitas Lentera',
-      subtitle: 'Statistik dibagikan sesuai pengaturan privasi masing-masing pemain.',
-    }),
-    slot,
-  ]);
-
-  renderAppLayout(ctx, { active: 'friends', title: 'Profil pemain', content });
+  renderAppLayout(ctx, { active: 'profile', title: 'Profil', content });
   load();
-}
-
-function profileCard(
-  profile: FriendProfile,
-  reload: () => void,
-  followPanel: HTMLElement,
-): HTMLElement {
-  const canSeeLevel = profile.statsVisible && profile.level !== null;
-
-  return el('div', { class: 'player-layout' }, [
-    el('section', { class: 'card player-card' }, [
-      el('div', { class: 'player-card__top' }, [
-        avatar(profile.avatarKey, 'xl', profile.avatarUrl),
-        el('div', { class: 'player-card__identity' }, [
-          el('div', { class: 'player-card__name-row' }, [
-            el('h2', { class: 'player-card__name', text: profile.displayName }),
-            canSeeLevel && profile.levelTitle ? tierBadge(profile.levelTitle) : null,
-          ]),
-          el('p', { class: 'player-card__handle', text: `@${profile.username}` }),
-          canSeeLevel
-            ? createLevelProgress(profile.level!, profile.levelProgressPercent).element
-            : null,
-        ]),
-        actionSlot(profile, reload),
-      ]),
-      profile.bio
-        ? el('p', { class: 'player-card__bio', text: profile.bio })
-        : el('p', { class: 'player-card__bio muted', text: 'Belum menulis bio.' }),
-      el('p', { class: 'player-card__privacy' }, [
-        icon('shield', 14),
-        visibilityLabel(profile),
-      ]),
-      profile.followingPrivate && !profile.isSelf
-        ? el('p', { class: 'player-card__privacy' }, [
-            icon('lock', 14),
-            'Daftar Following pemain ini privat.',
-          ])
-        : null,
-    ]),
-    followPanel,
-    profile.statsVisible
-      ? el('section', { class: 'card player-stats' }, [
-          el('h2', { class: 'card__title', text: 'Statistik belajar' }),
-          el('div', { class: 'player-stats__grid' }, [
-            stat('Total XP', formatNumber(profile.totalXp ?? 0)),
-            stat('XP minggu ini', formatNumber(profile.weeklyXp ?? 0)),
-            stat('Streak saat ini', `${formatNumber(profile.currentStreak ?? 0)} hari`),
-            stat('Streak terpanjang', `${formatNumber(profile.longestStreak ?? 0)} hari`),
-            stat('Lesson selesai', formatNumber(profile.completedLessons ?? 0)),
-            stat('Pencapaian', formatNumber(profile.achievements ?? 0)),
-          ]),
-        ])
-      : el('section', { class: 'card player-locked' }, [
-          el('span', { class: 'player-locked__icon' }, [icon('lock', 28)]),
-          el('div', {}, [
-            el('h2', { class: 'card__title', text: 'Statistik disembunyikan' }),
-            el('p', {
-              class: 'card__subtitle',
-              text:
-                profile.visibility === 'private'
-                  ? 'Pemain ini memilih profil privat.'
-                  : 'Ikuti dan saling follow untuk membuka statistik belajar.',
-            }),
-          ]),
-        ]),
-    el('div', { class: 'player-layout__links' }, [
-      el('a', { class: 'btn btn--secondary btn--sm', attrs: { href: '/friends' } }, [
-        icon('arrow-left', 16),
-        'Teman',
-      ]),
-      el('a', { class: 'btn btn--secondary btn--sm', attrs: { href: '/leaderboard' } }, [
-        icon('trophy', 16),
-        'Liga & Peringkat',
-      ]),
-    ]),
-  ]);
 }
 
 export { meta, render };

@@ -1,66 +1,89 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { Json } from '../types/database';
 
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Data hadiah gagal dimuat.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
-}
-
 export const rewardsRepository = {
-  async fetchQuests(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_quests');
-    if (error) raise(error);
-    return data ?? {};
+  fetchQuests(): Promise<Json> {
+    return apiClient.get<Json>('/me/quests').then((data) => data ?? {});
   },
 
-  async claimQuest(questId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('claim_quest_reward', {
-      p_quest_id: questId,
-    });
-    if (error) raise(error);
-    return data ?? {};
+  claimQuest(questId: string): Promise<Json> {
+    return apiClient
+      .post<Json>(`/quests/${encodeURIComponent(questId)}/claim`)
+      .then((data) => data ?? {});
   },
 
-  async fetchAchievements(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_achievements');
-    if (error) raise(error);
-    return data ?? {};
+  fetchAchievements(): Promise<Json> {
+    return apiClient.get<Json>('/me/achievements').then((data) => data ?? {});
   },
 
-  async fetchShop(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_shop_catalog');
-    if (error) raise(error);
-    return data ?? {};
+  fetchShop(): Promise<Json> {
+    return apiClient.get<Json>('/shop').then((data) => data ?? {});
   },
 
-  async purchaseItem(itemId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('purchase_shop_item', {
-      p_item_id: itemId,
-    });
-    if (error) raise(error);
-    return data ?? {};
+  purchaseItem(itemId: string): Promise<Json> {
+    return apiClient
+      .post<Json>(`/shop/items/${encodeURIComponent(itemId)}/purchase`)
+      .then((data) => data ?? {});
   },
 
-  async fetchInventory(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_inventory');
-    if (error) raise(error);
-    return data ?? {};
+  fetchQuickItems(): Promise<Json> {
+    return apiClient.get<Json>('/me/quick-items').then((data) => data ?? {});
   },
 
-  async useItem(itemId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('use_inventory_item', {
-      p_item_id: itemId,
-    });
-    if (error) raise(error);
-    return data ?? {};
+  setQuickItem(slot: number, itemId: string): Promise<Json> {
+    return apiClient.put<Json>(`/me/quick-items/${slot}`, { itemId }).then((data) => data ?? {});
   },
 
-  async claimRewardNode(nodeId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('claim_reward_node', {
-      p_node_id: nodeId,
-    });
-    if (error) raise(error);
-    return data ?? {};
+  clearQuickItem(slot: number): Promise<Json> {
+    return apiClient.delete<Json>(`/me/quick-items/${slot}`).then((data) => data ?? {});
+  },
+
+  useHintItem(
+    itemId: string,
+    contextType: 'lesson' | 'practice',
+    contextId: string,
+    questionId: string,
+  ): Promise<Json> {
+    return apiClient
+      .post<Json>('/me/items/hint', { itemId, contextType, contextId, questionId })
+      .then((data) => data ?? {});
+  },
+
+  activateHeartShield(
+    itemId: string,
+    attemptId: string,
+    questionId: string,
+  ): Promise<Json> {
+    return apiClient
+      .post<Json>('/me/items/heart-shield', { itemId, attemptId, questionId })
+      .then((data) => data ?? {});
+  },
+
+  fetchHeartShieldStatus(attemptId: string): Promise<Json> {
+    return apiClient
+      .get<Json>(`/lesson-attempts/${encodeURIComponent(attemptId)}/heart-shield`)
+      .then((data) => data ?? {});
+  },
+
+  cancelHeartShield(activationId: string): Promise<Json> {
+    return apiClient
+      .delete<Json>(`/heart-shields/${encodeURIComponent(activationId)}`)
+      .then((data) => data ?? {});
+  },
+
+  fetchInventory(): Promise<Json> {
+    return apiClient.get<Json>('/me/inventory').then((data) => data ?? {});
+  },
+
+  useItem(itemId: string): Promise<Json> {
+    return apiClient
+      .post<Json>(`/me/inventory/${encodeURIComponent(itemId)}/use`)
+      .then((data) => data ?? {});
+  },
+
+  claimRewardNode(nodeId: string): Promise<Json> {
+    return apiClient
+      .post<Json>(`/learning-nodes/${encodeURIComponent(nodeId)}/reward/claim`)
+      .then((data) => data ?? {});
   },
 };

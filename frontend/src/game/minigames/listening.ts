@@ -125,6 +125,7 @@ export function createListening({ question, onChange }: MiniGameProps): MiniGame
     const button = el('button', {
       class: 'play-option',
       attrs: { type: 'button', 'aria-pressed': 'false' },
+      dataset: { optionId: option.id },
     });
     button.append(
       el('span', { class: 'play-option__letter', text: optionLetter(index) }),

@@ -95,18 +95,16 @@ async function render(ctx: Parameters<PageModule['render']>[0]): Promise<void> {
       class: 'auth-card__subtitle',
       text: 'Masuk untuk melanjutkan petualangan belajarmu.',
     }),
-    !appEnv.isSupabaseConfigured
+    !appEnv.isBackendConfigured
       ? el('div', { style: { marginTop: '1rem' } }, [
           el('div', { class: 'banner banner--warning' }, [
             icon('alert', 20),
             el('div', {}, [
-              el('p', { class: 'banner__title', text: 'Supabase belum dikonfigurasi' }),
+              el('p', { class: 'banner__title', text: 'Backend belum dikonfigurasi' }),
               el('p', { class: 'banner__body' }, [
                 'Isi ',
-                el('code', { class: 'code', text: 'VITE_SUPABASE_URL' }),
-                ' dan ',
-                el('code', { class: 'code', text: 'VITE_SUPABASE_ANON_KEY' }),
-                ', lalu jalankan migrasi. ',
+                el('code', { class: 'code', text: 'VITE_API_BASE_URL' }),
+                ' dengan alamat API backend. ',
                 el('a', { attrs: { href: '/setup' } }, ['Lihat panduan']),
               ]),
             ]),

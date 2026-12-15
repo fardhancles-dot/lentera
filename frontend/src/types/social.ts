@@ -79,6 +79,12 @@ export interface FollowActionResult {
   followingCount: number;
 }
 
+export interface FriendAchievement {
+  title: string;
+  description: string;
+  unlockedAt: string | null;
+}
+
 export interface FriendProfile {
   userId: string;
   username: string;
@@ -94,6 +100,7 @@ export interface FriendProfile {
   followingCount: number;
   followingPrivate: boolean;
   statsVisible: boolean;
+  achievementsVisible: boolean;
   relation: FriendRelation;
   requestId: string | null;
   totalXp: number | null;
@@ -101,6 +108,11 @@ export interface FriendProfile {
   level: number | null;
   levelTitle: string | null;
   levelProgressPercent: number | null;
+  nextLevelXp: number | null;
+  createdAt: string;
+  accountNumber: number | null;
+  achievementsTotal: number | null;
+  achievementList: FriendAchievement[];
   currentStreak: number | null;
   longestStreak: number | null;
   completedLessons: number | null;

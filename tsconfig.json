@@ -19,5 +19,11 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["vite/client"]
   },
-  "include": ["frontend/src", "tests", "frontend/vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "frontend/src",
+    "shared",
+    "tests",
+    "frontend/vite.config.ts",
+    "vitest.config.ts"
+  ]
 }

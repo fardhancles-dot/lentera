@@ -1,11 +1,5 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { Json } from '../types/database';
-
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Permintaan sosial gagal.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
-}
 
 export interface PlayerLevelThreshold {
   level: number;
@@ -13,204 +7,118 @@ export interface PlayerLevelThreshold {
 }
 
 /**
- * Semua state sosial dan liga ditulis RPC security definer. Browser tidak
- * pernah mengirim XP, peringkat, atau jumlah hadiah.
+ * Seluruh state sosial dan liga ditulis oleh RPC security-definer di server.
+ * Browser tidak pernah mengirim XP, peringkat, atau jumlah hadiah.
  */
 export const socialRepository = {
-  async searchPlayers(query: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('search_players', { p_query: query });
-    if (error) raise(error);
-    return data;
+  searchPlayers(query: string): Promise<Json> {
+    return apiClient.get<Json>('/players/search', { q: query });
   },
 
-  async followPlayer(username: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('follow_player', {
-      p_username: username,
-    });
-    if (error) raise(error);
-    return data;
+  followPlayer(username: string): Promise<Json> {
+    return apiClient.post<Json>(`/players/${encodeURIComponent(username)}/follow`);
   },
 
-  async unfollowPlayer(userId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('unfollow_player', {
-      p_user_id: userId,
-    });
-    if (error) raise(error);
-    return data;
+  unfollowPlayer(userId: string): Promise<Json> {
+    return apiClient.delete<Json>(`/players/${encodeURIComponent(userId)}/follow`);
   },
 
-  async getFollowSuggestions(limit = 12): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_follow_suggestions', {
-      p_limit: limit,
-    });
-    if (error) raise(error);
-    return data;
+  getFollowSuggestions(limit = 12): Promise<Json> {
+    return apiClient.get<Json>('/players/suggestions', { limit });
   },
 
-  async getNewFollowers(limit = 30): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_new_followers', {
-      p_limit: limit,
-    });
-    if (error) raise(error);
-    return data;
+  getNewFollowers(limit = 30): Promise<Json> {
+    return apiClient.get<Json>('/me/new-followers', { limit });
   },
 
-  async getFollowers(username: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_followers', {
-      p_username: username,
-    });
-    if (error) raise(error);
-    return data;
+  getFollowers(username: string): Promise<Json> {
+    return apiClient.get<Json>(`/players/${encodeURIComponent(username)}/followers`);
   },
 
-  async getFollowing(username: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_following', {
-      p_username: username,
-    });
-    if (error) raise(error);
-    return data;
+  getFollowing(username: string): Promise<Json> {
+    return apiClient.get<Json>(`/players/${encodeURIComponent(username)}/following`);
   },
 
-  async sendFriendRequest(username: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('send_friend_request', {
-      p_username: username,
-    });
-    if (error) raise(error);
-    return data;
+  sendFriendRequest(username: string): Promise<Json> {
+    return apiClient.post<Json>('/friend-requests', { username });
   },
 
-  async respondFriendRequest(requestId: string, accept: boolean): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('respond_friend_request', {
-      p_request_id: requestId,
-      p_accept: accept,
-    });
-    if (error) raise(error);
-    return data;
+  respondFriendRequest(requestId: string, accept: boolean): Promise<Json> {
+    return apiClient.post<Json>(
+      `/friend-requests/${encodeURIComponent(requestId)}/respond`,
+      { accept },
+    );
   },
 
-  async removeFriend(userId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('remove_friend', { p_user_id: userId });
-    if (error) raise(error);
-    return data;
+  removeFriend(userId: string): Promise<Json> {
+    return apiClient.delete<Json>(`/friends/${encodeURIComponent(userId)}`);
   },
 
-  async getFriends(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_friends');
-    if (error) raise(error);
-    return data;
+  getFriends(): Promise<Json> {
+    return apiClient.get<Json>('/me/friends');
   },
 
-  async getFriendProfile(username: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_friend_profile', {
-      p_username: username,
-    });
-    if (error) raise(error);
-    return data;
+  getFriendProfile(username: string): Promise<Json> {
+    return apiClient.get<Json>(`/players/${encodeURIComponent(username)}/friend-profile`);
   },
 
   /**
-   * Level thresholds are public reference data. The profile RPC returns level
-   * and total XP; this lets the browser derive the same progress bar the server
-   * uses without adding gameplay state to the client.
+   * Ambang level adalah data referensi publik. Profil mengembalikan level dan
+   * total XP; threshold dipakai hanya untuk menggambar progress bar.
    */
-  async getLevelThresholds(): Promise<PlayerLevelThreshold[]> {
-    const { data, error } = await requireSupabase()
-      .from('player_levels')
-      .select('level, xp_required')
-      .order('level', { ascending: true });
-    if (error) raise(error);
-
-    return (data ?? [])
-      .map((row) => ({
-        level: Number(row.level),
-        xpRequired: Number(row.xp_required),
-      }))
-      .filter((row) => Number.isFinite(row.level) && Number.isFinite(row.xpRequired));
+  getLevelThresholds(): Promise<PlayerLevelThreshold[]> {
+    return apiClient.get<PlayerLevelThreshold[]>('/reference/player-levels');
   },
 
-  async getFriendActivity(limit = 20): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_friend_activity', {
-      p_limit: limit,
-    });
-    if (error) raise(error);
-    return data;
+  getFriendActivity(limit = 20): Promise<Json> {
+    return apiClient.get<Json>('/me/friend-activity', { limit });
   },
 
-  async getLeaderboard(scope: 'global' | 'friends'): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_leaderboard', { p_scope: scope });
-    if (error) raise(error);
-    return data;
+  getLeaderboard(scope: 'global' | 'friends'): Promise<Json> {
+    return apiClient.get<Json>('/leaderboard', { scope });
   },
 
-  async getMyLeague(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_league');
-    if (error) raise(error);
-    return data;
+  getMyLeague(): Promise<Json> {
+    return apiClient.get<Json>('/me/league');
   },
 
-  async claimLeagueReward(weekStart: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('claim_league_reward', {
-      p_week_start: weekStart,
-    });
-    if (error) raise(error);
-    return data;
+  claimLeagueReward(weekStart: string): Promise<Json> {
+    return apiClient.post<Json>(`/leagues/${encodeURIComponent(weekStart)}/claim`);
   },
 
-  async getActiveEvent(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_active_event');
-    if (error) raise(error);
-    return data;
+  getActiveEvent(): Promise<Json> {
+    return apiClient.get<Json>('/events/active');
   },
 
-  async claimEventReward(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('claim_event_reward');
-    if (error) raise(error);
-    return data;
+  claimEventReward(): Promise<Json> {
+    return apiClient.post<Json>('/events/active/claim');
   },
 
-  async getNotifications(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_notifications');
-    if (error) raise(error);
-    return data;
+  getNotifications(): Promise<Json> {
+    return apiClient.get<Json>('/me/notifications');
   },
 
-  async markNotificationsRead(id?: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('mark_notifications_read', {
-      ...(id ? { p_id: id } : {}),
-    });
-    if (error) raise(error);
-    return data;
+  markNotificationsRead(id?: string): Promise<Json> {
+    return apiClient.post<Json>('/me/notifications/read', id ? { id } : {});
   },
 
-  async deleteNotification(id: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('delete_my_notification', {
-      p_id: id,
-    });
-    if (error) raise(error);
-    return data;
+  deleteNotification(id: string): Promise<Json> {
+    return apiClient.delete<Json>(`/me/notifications/${encodeURIComponent(id)}`);
   },
 
-  async deleteReadNotifications(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('delete_my_read_notifications');
-    if (error) raise(error);
-    return data;
+  deleteReadNotifications(): Promise<Json> {
+    return apiClient.delete<Json>('/me/notifications/read');
   },
 
-  async getNotificationIndicators(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_notification_indicators');
-    if (error) raise(error);
-    return data;
+  getNotificationIndicators(): Promise<Json> {
+    return apiClient.get<Json>('/me/notification-indicators');
   },
 
-  async markAchievementsSeen(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('mark_achievements_seen');
-    if (error) raise(error);
-    return data;
+  markAchievementsSeen(): Promise<Json> {
+    return apiClient.post<Json>('/me/achievements/seen');
   },
 
-  async markInboxNotificationsRead(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('mark_inbox_notifications_read');
-    if (error) raise(error);
-    return data;
+  markInboxNotificationsRead(): Promise<Json> {
+    return apiClient.post<Json>('/me/inbox/read');
   },
 };

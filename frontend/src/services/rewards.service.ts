@@ -3,9 +3,15 @@ import type {
   Achievement,
   AchievementBoard,
   AchievementMetric,
+  HeartShieldStatus,
+  HintContext,
+  HintReveal,
   Inventory,
   InventoryItem,
   PurchaseOutcome,
+  QuickItems,
+  QuickItem,
+  QuickSlot,
   Quest,
   RewardNodeClaim,
   QuestBoard,
@@ -13,6 +19,8 @@ import type {
   QuestClaim,
   QuestMetric,
   ShopCatalog,
+  ShopCategory,
+  ShopCurrency,
   ShopItem,
   ShopItemKind,
   ShopRarity,
@@ -28,6 +36,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   inventory_item_not_owned: 'Item ini tidak ada di tasmu.',
   inventory_item_unsupported: 'Item ini belum bisa digunakan.',
   not_enough_coins: 'Koin kamu belum cukup untuk membeli item ini.',
+  not_enough_diamonds: 'Diamond kamu belum cukup untuk membeli item ini.',
+  quick_item_not_equipped: 'Pasang item ini ke slot bantuan terlebih dahulu.',
+  quick_slot_invalid: 'Slot item tidak valid.',
+  hint_context_invalid: 'Soal ini tidak sedang aktif di permainan.',
+  hint_unavailable: 'Bantuan jawaban belum tersedia untuk soal ini.',
+  heart_shield_unavailable: 'Heart Shield hanya bisa diaktifkan pada lesson yang memakai Hearts.',
+  heart_shield_already_active: 'Heart Shield lain sedang aktif di sesi ini.',
+  item_not_found: 'Item ini tidak tersedia.',
+  effect_type_unsupported: 'Efek item ini belum didukung.',
   hearts_full: 'Hearts kamu sudah penuh. Ramuan tidak perlu dipakai.',
   freeze_limit: 'Perisai Streak sudah maksimal dua. Gunakan salah satu dulu.',
   reward_not_found: 'Hadiah level ini tidak ditemukan atau sudah tidak aktif.',
@@ -86,7 +103,28 @@ function asAchievementMetric(value: unknown): AchievementMetric {
 }
 
 function asItemKind(value: unknown): ShopItemKind {
-  return value === 'streak_freeze' ? 'streak_freeze' : 'heart_potion';
+  if (
+    value === 'streak_freeze' ||
+    value === 'hint_reveal' ||
+    value === 'heart_shield'
+  ) {
+    return value;
+  }
+  return 'heart_potion';
+}
+
+function asCategory(value: unknown): ShopCategory {
+  return value === 'skin' || value === 'frame' || value === 'special' ? value : 'support';
+}
+
+function asCurrency(value: unknown): ShopCurrency {
+  return value === 'diamonds' ? 'diamonds' : 'coins';
+}
+
+function asEffectType(value: unknown): InventoryItem['effectType'] {
+  return value === 'hint_reveal_answer' || value === 'shield_wrong_answer'
+    ? value
+    : null;
 }
 
 function asShopRarity(value: unknown): ShopRarity {
@@ -168,7 +206,11 @@ function parseShopItem(value: unknown): ShopItem {
     name: asString(record.name, 'Item'),
     description: asString(record.description),
     kind: asItemKind(record.kind),
+    category: asCategory(record.category),
+    effectType: asEffectType(record.effectType),
     priceCoins: Math.max(0, asNumber(record.priceCoins)),
+    priceDiamonds: Math.max(0, asNumber(record.priceDiamonds)),
+    currency: asCurrency(record.currency),
     maxStack,
     owned: clamp(asNumber(record.owned), 0, maxStack),
     canBuy: asBoolean(record.canBuy),
@@ -183,6 +225,7 @@ export function parseShopCatalog(value: unknown): ShopCatalog {
 
   return {
     coins: Math.max(0, asNumber(record.coins)),
+    diamonds: Math.max(0, asNumber(record.diamonds)),
     items: Array.isArray(record.items)
       ? record.items.map(parseShopItem).filter((item) => Boolean(item.id))
       : [],
@@ -198,11 +241,14 @@ function parseInventoryItem(value: unknown): InventoryItem {
     name: asString(record.name, 'Item'),
     description: asString(record.description),
     kind: asItemKind(record.kind),
+    category: asCategory(record.category),
+    effectType: asEffectType(record.effectType),
     quantity: Math.max(0, asNumber(record.quantity)),
     maxStack: Math.max(1, asNumber(record.maxStack, 1)),
     icon: asString(record.icon, 'bag'),
     rarity: asRarity(record.rarity),
     imageUrl: asNullableString(record.imageUrl),
+    slot: typeof record.slot === 'number' ? record.slot : null,
   };
 }
 
@@ -211,6 +257,7 @@ export function parseInventory(value: unknown): Inventory {
 
   return {
     coins: Math.max(0, asNumber(record.coins)),
+    diamonds: Math.max(0, asNumber(record.diamonds)),
     streakFreezes: Math.min(2, Math.max(0, asNumber(record.streakFreezes))),
     items: Array.isArray(record.items)
       ? record.items.map(parseInventoryItem).filter((item) => Boolean(item.id))
@@ -240,7 +287,10 @@ export function parsePurchase(value: unknown): PurchaseOutcome {
     slug: asString(record.slug),
     quantity: Math.max(0, asNumber(record.quantity)),
     priceCoins: Math.max(0, asNumber(record.priceCoins)),
+    priceDiamonds: Math.max(0, asNumber(record.priceDiamonds)),
+    currency: asCurrency(record.currency),
     coinBalance: Math.max(0, asNumber(record.coinBalance)),
+    diamondBalance: Math.max(0, asNumber(record.diamondBalance)),
   };
 }
 
@@ -278,6 +328,81 @@ export function parseUseItem(value: unknown): UseItemOutcome {
   };
 }
 
+function parseQuickItem(value: unknown): QuickItem {
+  const record = asRecord(value);
+
+  return {
+    id: asString(record.id),
+    slug: asString(record.slug),
+    name: asString(record.name, 'Item'),
+    description: asString(record.description),
+    kind: asItemKind(record.kind),
+    effectType: asEffectType(record.effectType),
+    icon: asString(record.icon, 'bag'),
+    rarity: asRarity(record.rarity),
+    imageUrl: asNullableString(record.imageUrl),
+    quantity: Math.max(0, asNumber(record.quantity)),
+  };
+}
+
+export function parseQuickItems(value: unknown): QuickItems {
+  const record = asRecord(value);
+  const slots: QuickSlot[] = Array.isArray(record.slots)
+    ? record.slots.map((entry) => {
+        const row = asRecord(entry);
+        const item = row.item ? parseQuickItem(row.item) : null;
+        return {
+          slot: clamp(asNumber(row.slot, 1), 1, 4),
+          item: item && item.id && item.quantity > 0 ? item : null,
+        };
+      })
+    : [];
+
+  for (let slot = 1; slot <= 4; slot += 1) {
+    if (!slots.some((entry) => entry.slot === slot)) slots.push({ slot, item: null });
+  }
+
+  return { slots: slots.sort((a, b) => a.slot - b.slot) };
+}
+
+export function parseHeartShield(value: unknown): HeartShieldStatus {
+  const record = asRecord(value);
+  return {
+    active: asBoolean(record.active, Boolean(record.activationId)),
+    activationId: asNullableString(record.activationId),
+    itemId: asNullableString(record.itemId),
+    itemName: asString(record.itemName, 'Heart Shield'),
+    quantity: Math.max(0, asNumber(record.quantity)),
+    slot: typeof record.slot === 'number' ? record.slot : null,
+    alreadyActive: asBoolean(record.alreadyActive),
+  };
+}
+
+export function parseHintReveal(value: unknown): HintReveal {
+  const record = asRecord(value);
+
+  return {
+    itemId: asString(record.itemId),
+    quantity: Math.max(0, asNumber(record.quantity)),
+    slot: typeof record.slot === 'number' ? record.slot : null,
+    alreadyRevealed: asBoolean(record.alreadyRevealed),
+    answerText: asString(record.answerText),
+    optionId: asNullableString(record.optionId),
+    pairs: Array.isArray(record.pairs)
+      ? record.pairs.map((entry) => {
+          const pair = asRecord(entry);
+          return {
+            leftId: asString(pair.leftId),
+            left: asString(pair.left),
+            rightId: asString(pair.rightId),
+            right: asString(pair.right),
+          };
+        })
+      : [],
+    questionType: asString(record.questionType),
+  };
+}
+
 export const rewardsService = {
   async loadQuests(): Promise<QuestBoard> {
     try {
@@ -298,6 +423,71 @@ export const rewardsService = {
   async loadAchievements(): Promise<AchievementBoard> {
     try {
       return parseAchievementBoard(await rewardsRepository.fetchAchievements());
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async loadQuickItems(): Promise<QuickItems> {
+    try {
+      return parseQuickItems(await rewardsRepository.fetchQuickItems());
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async setQuickItem(slot: number, itemId: string): Promise<QuickItems> {
+    try {
+      return parseQuickItems(await rewardsRepository.setQuickItem(slot, itemId));
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async clearQuickItem(slot: number): Promise<QuickItems> {
+    try {
+      return parseQuickItems(await rewardsRepository.clearQuickItem(slot));
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async useHint(itemId: string, context: HintContext, questionId: string): Promise<HintReveal> {
+    try {
+      return parseHintReveal(
+        await rewardsRepository.useHintItem(itemId, context.type, context.id, questionId),
+      );
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async activateHeartShield(
+    itemId: string,
+    attemptId: string,
+    questionId: string,
+  ): Promise<HeartShieldStatus> {
+    try {
+      return parseHeartShield(
+        await rewardsRepository.activateHeartShield(itemId, attemptId, questionId),
+      );
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async loadHeartShield(attemptId: string): Promise<HeartShieldStatus> {
+    try {
+      return parseHeartShield(await rewardsRepository.fetchHeartShieldStatus(attemptId));
+    } catch (error) {
+      throw messageFor(error);
+    }
+  },
+
+  async cancelHeartShield(activationId: string): Promise<boolean> {
+    try {
+      const payload = asRecord(await rewardsRepository.cancelHeartShield(activationId));
+      return asBoolean(payload.cancelled);
     } catch (error) {
       throw messageFor(error);
     }

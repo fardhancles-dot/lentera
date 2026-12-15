@@ -1,0 +1,476 @@
+import { plainRoute, rpcRoute } from '../http/route.js';
+import type { ParamSpec, RouteSpec } from '../http/types.js';
+
+const reason = (label = 'reason'): ParamSpec => ({
+  from: 'body',
+  key: label,
+  as: 'p_reason',
+  type: 'string',
+  min: 3,
+  max: 500,
+});
+
+const payload: ParamSpec = { from: 'body', key: 'payload', as: 'p_payload', type: 'json' };
+const page = (): ParamSpec[] => [
+  { from: 'query', key: 'page', as: 'p_page', type: 'integer', min: 1, max: 10_000, default: 1 },
+  { from: 'query', key: 'pageSize', as: 'p_page_size', type: 'integer', min: 1, max: 100, default: 25 },
+];
+
+/** Semua endpoint admin bergantung pada `is_staff()`/permission di database. */
+export const adminRoutes: RouteSpec[] = [
+  // ── Konteks & overview ───────────────────────────────────────────────────
+  rpcRoute({ method: 'GET', path: '/admin/context', summary: 'Konteks, role, dan permission staf', tag: 'Admin', fn: 'admin_get_context' }),
+  rpcRoute({ method: 'GET', path: '/admin/overview', summary: 'Metrik ringkas dashboard admin', tag: 'Admin', fn: 'admin_get_overview' }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/analytics',
+    summary: 'Analitik pemain untuk N hari terakhir',
+    tag: 'Admin',
+    fn: 'admin_get_analytics',
+    params: [{ from: 'query', key: 'days', as: 'p_days', type: 'integer', min: 1, max: 365, default: 30 }],
+  }),
+  rpcRoute({ method: 'GET', path: '/admin/content-health', summary: 'Pemeriksaan kesehatan konten', tag: 'Admin', fn: 'admin_content_health' }),
+
+  // ── Pengguna ─────────────────────────────────────────────────────────────
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/users',
+    summary: 'Daftar pemain dengan filter role dan pencarian',
+    tag: 'Admin',
+    fn: 'admin_list_users',
+    params: [
+      { from: 'query', key: 'search', as: 'p_search', type: 'string', required: false, max: 80 },
+      { from: 'query', key: 'role', as: 'p_role', type: 'string', required: false, max: 20 },
+      ...page(),
+    ],
+  }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/users/:userId',
+    summary: 'Detail satu pemain',
+    tag: 'Admin',
+    fn: 'admin_get_user_detail',
+    params: [{ from: 'path', key: 'userId', as: 'p_user_id', type: 'string', min: 1 }],
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/users/:userId/role',
+    summary: 'Ubah role pemain',
+    tag: 'Admin',
+    fn: 'admin_set_user_role',
+    params: [
+      { from: 'path', key: 'userId', as: 'p_user_id', type: 'string', min: 1 },
+      { from: 'body', key: 'role', as: 'p_role', type: 'string', min: 3, max: 20 },
+      reason(),
+    ],
+  }),
+  plainRoute({
+    method: 'GET',
+    path: '/admin/role-permissions',
+    summary: 'Matriks permission per role',
+    tag: 'Admin',
+    async handler(ctx) {
+      const { data, error } = await ctx.db.from('role_permissions').select('role,permission');
+      if (error) throw error;
+      return (data ?? []).map((row) => ({
+        role: String(row.role ?? ''),
+        permission: String(row.permission ?? ''),
+      }));
+    },
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/role-permissions',
+    summary: 'Ubah permission sebuah role',
+    tag: 'Admin',
+    fn: 'admin_set_role_permission',
+    params: [
+      { from: 'body', key: 'role', as: 'p_role', type: 'string', min: 3, max: 20 },
+      { from: 'body', key: 'permission', as: 'p_permission', type: 'string', min: 2, max: 60 },
+      { from: 'body', key: 'allowed', as: 'p_allowed', type: 'boolean' },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/audit-logs',
+    summary: 'Audit log admin terbaru',
+    tag: 'Admin',
+    fn: 'get_audit_logs',
+    params: [{ from: 'query', key: 'limit', as: 'p_limit', type: 'integer', min: 1, max: 200, default: 50 }],
+  }),
+
+  // ── Kurikulum ────────────────────────────────────────────────────────────
+  rpcRoute({ method: 'GET', path: '/admin/curriculum', summary: 'Struktur kurikulum lengkap', tag: 'Admin', fn: 'admin_list_curriculum' }),
+  rpcRoute({ method: 'GET', path: '/admin/subject-categories', summary: 'Kategori mata pelajaran yang tersedia', tag: 'Admin', fn: 'admin_list_subject_categories' }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/subjects/:subjectId/category',
+    summary: 'Ubah kategori mata pelajaran',
+    tag: 'Admin',
+    fn: 'admin_set_subject_category',
+    params: [
+      { from: 'path', key: 'subjectId', as: 'p_subject_id', type: 'string', min: 1 },
+      { from: 'body', key: 'category', as: 'p_category', type: 'string', min: 2, max: 40 },
+      reason(),
+    ],
+  }),
+  rpcRoute({ method: 'PUT', path: '/admin/subjects', summary: 'Simpan mata pelajaran', tag: 'Admin', fn: 'admin_save_subject', params: [payload, reason()] }),
+  rpcRoute({ method: 'PUT', path: '/admin/courses', summary: 'Simpan course', tag: 'Admin', fn: 'admin_save_course', params: [payload, reason()] }),
+  rpcRoute({ method: 'PUT', path: '/admin/levels', summary: 'Simpan level', tag: 'Admin', fn: 'admin_save_level', params: [payload, reason()] }),
+  rpcRoute({ method: 'PUT', path: '/admin/units', summary: 'Simpan unit', tag: 'Admin', fn: 'admin_save_unit', params: [payload, reason()] }),
+  rpcRoute({ method: 'PUT', path: '/admin/lessons', summary: 'Simpan lesson', tag: 'Admin', fn: 'admin_save_lesson', params: [payload, reason()] }),
+  rpcRoute({ method: 'PUT', path: '/admin/nodes', summary: 'Simpan node pembelajaran', tag: 'Admin', fn: 'admin_save_node', params: [payload, reason()] }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/sections',
+    summary: 'Daftar pembatas peta belajar',
+    tag: 'Admin',
+    fn: 'admin_list_learning_sections',
+    params: [{ from: 'query', key: 'subjectId', as: 'p_subject_id', type: 'string', required: false }],
+  }),
+  rpcRoute({ method: 'PUT', path: '/admin/sections', summary: 'Simpan pembatas peta belajar', tag: 'Admin', fn: 'admin_save_learning_section', params: [payload, reason()] }),
+  rpcRoute({
+    method: 'DELETE',
+    path: '/admin/sections/:sectionId',
+    summary: 'Hapus pembatas peta belajar',
+    tag: 'Admin',
+    fn: 'admin_delete_learning_section',
+    params: [
+      { from: 'path', key: 'sectionId', as: 'p_section_id', type: 'string', min: 1 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/reorder',
+    summary: 'Ubah urutan entitas kurikulum',
+    tag: 'Admin',
+    fn: 'admin_reorder',
+    params: [
+      { from: 'body', key: 'entity', as: 'p_entity', type: 'string', min: 2, max: 40 },
+      { from: 'body', key: 'ids', as: 'p_ids', type: 'string[]' },
+      reason(),
+    ],
+  }),
+
+  // ── Bank soal ────────────────────────────────────────────────────────────
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/questions',
+    summary: 'Daftar soal dengan filter',
+    tag: 'Admin',
+    fn: 'admin_list_questions',
+    params: [
+      { from: 'query', key: 'lessonId', as: 'p_lesson_id', type: 'string', required: false },
+      { from: 'query', key: 'subjectId', as: 'p_subject_id', type: 'string', required: false },
+      { from: 'query', key: 'type', as: 'p_type', type: 'string', required: false },
+      { from: 'query', key: 'search', as: 'p_search', type: 'string', required: false, max: 80 },
+      { from: 'query', key: 'status', as: 'p_status', type: 'string', required: false },
+      ...page(),
+    ],
+  }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/questions/:questionId',
+    summary: 'Detail satu soal',
+    tag: 'Admin',
+    fn: 'admin_get_question',
+    params: [{ from: 'path', key: 'questionId', as: 'p_question_id', type: 'string', min: 1 }],
+  }),
+  rpcRoute({ method: 'PUT', path: '/admin/questions', summary: 'Simpan soal', tag: 'Admin', fn: 'admin_save_question', params: [payload, reason()], status: 201 }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/questions/levels',
+    summary: 'Buat level otomatis dari soal baru',
+    tag: 'Admin',
+    fn: 'admin_create_question_level',
+    params: [payload, reason()],
+    status: 201,
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/questions/:questionId/active',
+    summary: 'Aktifkan atau arsipkan soal',
+    tag: 'Admin',
+    fn: 'admin_set_question_active',
+    params: [
+      { from: 'path', key: 'questionId', as: 'p_question_id', type: 'string', min: 1 },
+      { from: 'body', key: 'active', as: 'p_active', type: 'boolean' },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'DELETE',
+    path: '/admin/questions',
+    summary: 'Hapus beberapa soal',
+    tag: 'Admin',
+    fn: 'admin_delete_questions',
+    params: [{ from: 'body', key: 'questionIds', as: 'p_question_ids', type: 'string[]' }, reason()],
+  }),
+
+  // ── Konten situs ─────────────────────────────────────────────────────────
+  rpcRoute({ method: 'GET', path: '/admin/site-settings', summary: 'Pengaturan situs', tag: 'Admin', fn: 'admin_get_site_settings' }),
+  rpcRoute({ method: 'PUT', path: '/admin/site-settings', summary: 'Simpan pengaturan situs', tag: 'Admin', fn: 'admin_save_site_settings', params: [payload, reason()] }),
+  rpcRoute({ method: 'GET', path: '/admin/pages', summary: 'Daftar halaman CMS', tag: 'Admin', fn: 'admin_list_pages' }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/pages/:pageId',
+    summary: 'Detail halaman CMS',
+    tag: 'Admin',
+    fn: 'admin_get_page',
+    params: [{ from: 'path', key: 'pageId', as: 'p_page_id', type: 'string', min: 1 }],
+  }),
+  rpcRoute({ method: 'PUT', path: '/admin/pages', summary: 'Simpan halaman CMS', tag: 'Admin', fn: 'admin_save_page', params: [payload, reason()] }),
+  rpcRoute({ method: 'GET', path: '/admin/announcements', summary: 'Daftar pengumuman', tag: 'Admin', fn: 'admin_list_announcements' }),
+  rpcRoute({ method: 'PUT', path: '/admin/announcements', summary: 'Simpan pengumuman', tag: 'Admin', fn: 'admin_save_announcement', params: [payload, reason()] }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/audience/estimate',
+    summary: 'Perkirakan jumlah penerima notifikasi',
+    tag: 'Admin',
+    fn: 'admin_estimate_audience',
+    params: [{ from: 'body', key: 'audience', as: 'p_audience', type: 'string', min: 2, max: 40 }],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/notifications',
+    summary: 'Kirim notifikasi ke audiens',
+    tag: 'Admin',
+    fn: 'admin_send_notification',
+    params: [
+      { from: 'body', key: 'title', as: 'p_title', type: 'string', min: 3, max: 120 },
+      { from: 'body', key: 'body', as: 'p_body', type: 'string', min: 3, max: 1000 },
+      { from: 'body', key: 'link', as: 'p_link', type: 'string', required: false, max: 2048 },
+      { from: 'body', key: 'audience', as: 'p_audience', type: 'string', min: 2, max: 40 },
+      reason(),
+    ],
+  }),
+
+  // ── Media ────────────────────────────────────────────────────────────────
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/media',
+    summary: 'Daftar media pustaka',
+    tag: 'Admin',
+    fn: 'admin_list_media',
+    params: [
+      { from: 'query', key: 'search', as: 'p_search', type: 'string', required: false, max: 80 },
+      { from: 'query', key: 'kind', as: 'p_kind', type: 'string', required: false },
+      ...page(),
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/media/register',
+    summary: 'Daftarkan file yang sudah diunggah ke pustaka media',
+    tag: 'Admin',
+    fn: 'admin_register_media',
+    status: 201,
+    params: [
+      { from: 'body', key: 'storagePath', as: 'p_storage_path', type: 'string', min: 1 },
+      { from: 'body', key: 'url', as: 'p_url', type: 'string', min: 8, max: 2048 },
+      { from: 'body', key: 'kind', as: 'p_kind', type: 'string', min: 3, max: 10 },
+      { from: 'body', key: 'mimeType', as: 'p_mime_type', type: 'string', min: 3, max: 120 },
+      { from: 'body', key: 'sizeBytes', as: 'p_size_bytes', type: 'integer', min: 1 },
+      { from: 'body', key: 'altText', as: 'p_alt_text', type: 'string', required: false, max: 300 },
+      { from: 'body', key: 'width', as: 'p_width', type: 'integer', required: false, min: 1 },
+      { from: 'body', key: 'height', as: 'p_height', type: 'integer', required: false, min: 1 },
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/media/:mediaId/archive',
+    summary: 'Arsipkan media',
+    tag: 'Admin',
+    fn: 'admin_archive_media',
+    params: [{ from: 'path', key: 'mediaId', as: 'p_media_id', type: 'string', min: 1 }, reason()],
+  }),
+  rpcRoute({
+    method: 'DELETE',
+    path: '/admin/media',
+    summary: 'Hapus beberapa media',
+    tag: 'Admin',
+    fn: 'admin_delete_media',
+    params: [{ from: 'body', key: 'mediaIds', as: 'p_media_ids', type: 'string[]' }, reason()],
+  }),
+
+  // ── Musik latar ──────────────────────────────────────────────────────────
+  rpcRoute({ method: 'GET', path: '/admin/music', summary: 'Daftar musik latar', tag: 'Admin', fn: 'admin_list_background_music' }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/music',
+    summary: 'Daftarkan musik yang sudah diunggah',
+    tag: 'Admin',
+    fn: 'admin_register_background_music',
+    status: 201,
+    params: [
+      { from: 'body', key: 'title', as: 'p_title', type: 'string', min: 1, max: 120 },
+      { from: 'body', key: 'storagePath', as: 'p_storage_path', type: 'string', min: 1 },
+      { from: 'body', key: 'url', as: 'p_url', type: 'string', min: 8, max: 2048 },
+      { from: 'body', key: 'mimeType', as: 'p_mime_type', type: 'string', min: 3, max: 120 },
+      { from: 'body', key: 'sizeBytes', as: 'p_size_bytes', type: 'integer', min: 1 },
+    ],
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/music/:id/active',
+    summary: 'Aktifkan atau nonaktifkan musik',
+    tag: 'Admin',
+    fn: 'admin_set_background_music_active',
+    params: [
+      { from: 'path', key: 'id', as: 'p_id', type: 'string', min: 1 },
+      { from: 'body', key: 'active', as: 'p_active', type: 'boolean' },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/music/:id/primary',
+    summary: 'Jadikan musik utama',
+    tag: 'Admin',
+    fn: 'admin_set_primary_background_music',
+    params: [{ from: 'path', key: 'id', as: 'p_id', type: 'string', min: 1 }, reason()],
+  }),
+  rpcRoute({
+    method: 'DELETE',
+    path: '/admin/music/:id',
+    summary: 'Hapus musik',
+    tag: 'Admin',
+    fn: 'admin_delete_background_music',
+    params: [{ from: 'path', key: 'id', as: 'p_id', type: 'string', min: 1 }, reason()],
+  }),
+
+  // ── Gamifikasi ───────────────────────────────────────────────────────────
+  rpcRoute({ method: 'GET', path: '/admin/gamification', summary: 'Konfigurasi gamifikasi', tag: 'Admin', fn: 'admin_get_gamification' }),
+  rpcRoute({ method: 'GET', path: '/admin/items', summary: 'Daftar item', tag: 'Admin', fn: 'admin_get_items' }),
+  rpcRoute({ method: 'PUT', path: '/admin/items', summary: 'Simpan item', tag: 'Admin', fn: 'admin_save_item', params: [payload, reason()] }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/events/:eventId/reward',
+    summary: 'Tetapkan hadiah item untuk event',
+    tag: 'Admin',
+    fn: 'admin_set_event_reward',
+    params: [
+      { from: 'path', key: 'eventId', as: 'p_event_id', type: 'string', min: 1 },
+      { from: 'body', key: 'itemId', as: 'p_item_id', type: 'string', required: false },
+      { from: 'body', key: 'quantity', as: 'p_quantity', type: 'integer', min: 0, max: 999 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/items/distribute',
+    summary: 'Bagikan atau tarik item dari satu pemain',
+    tag: 'Admin',
+    fn: 'admin_distribute_item',
+    params: [
+      { from: 'body', key: 'username', as: 'p_username', type: 'string', min: 1, max: 32 },
+      { from: 'body', key: 'itemId', as: 'p_item_id', type: 'string', min: 1 },
+      { from: 'body', key: 'delta', as: 'p_delta', type: 'integer', min: -999, max: 999 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/diamonds',
+    summary: 'Ringkasan ekonomi Diamond',
+    tag: 'Admin',
+    fn: 'admin_get_diamond_overview',
+    params: [{ from: 'query', key: 'limit', as: 'p_limit', type: 'integer', min: 1, max: 200, default: 50 }],
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/quests/:questId/diamonds',
+    summary: 'Ubah hadiah Diamond sebuah quest',
+    tag: 'Admin',
+    fn: 'admin_save_quest_diamonds',
+    params: [
+      { from: 'path', key: 'questId', as: 'p_quest_id', type: 'string', min: 1 },
+      { from: 'body', key: 'rewardDiamonds', as: 'p_reward_diamonds', type: 'integer', min: 0, max: 9999 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'PUT',
+    path: '/admin/diamond-rates',
+    summary: 'Simpan kurs Diamond → Koin',
+    tag: 'Admin',
+    fn: 'admin_save_diamond_exchange_rate',
+    params: [
+      { from: 'body', key: 'diamonds', as: 'p_diamonds', type: 'integer', min: 1, max: 10_000 },
+      { from: 'body', key: 'coins', as: 'p_coins', type: 'integer', min: 1, max: 1_000_000 },
+      { from: 'body', key: 'isActive', as: 'p_is_active', type: 'boolean' },
+      { from: 'body', key: 'sortOrder', as: 'p_sort_order', type: 'integer', min: 0, max: 999 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'PUT',
+    path: '/admin/game-catalog',
+    summary: 'Simpan katalog game (quest, achievement, event)',
+    tag: 'Admin',
+    fn: 'admin_save_game_catalog',
+    params: [
+      { from: 'body', key: 'kind', as: 'p_kind', type: 'string', min: 2, max: 40 },
+      payload,
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'POST',
+    path: '/admin/hearts/settings',
+    summary: 'Simpan pengaturan regenerasi Hearts',
+    tag: 'Admin',
+    fn: 'admin_save_heart_settings',
+    params: [{ from: 'body', key: 'regenMinutes', as: 'p_regen_minutes', type: 'integer', min: 1, max: 1440 }],
+  }),
+  rpcRoute({ method: 'PUT', path: '/admin/shop-items', summary: 'Simpan item toko', tag: 'Admin', fn: 'admin_save_shop_item', params: [payload, reason()] }),
+
+  // ── Sosial ───────────────────────────────────────────────────────────────
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/social',
+    summary: 'Data pertemanan dan permintaan',
+    tag: 'Admin',
+    fn: 'admin_list_social',
+    params: [
+      { from: 'query', key: 'search', as: 'p_search', type: 'string', required: false, max: 80 },
+      { from: 'query', key: 'status', as: 'p_status', type: 'string', required: false },
+      ...page(),
+    ],
+  }),
+  rpcRoute({
+    method: 'GET',
+    path: '/admin/friend-quests',
+    summary: 'Daftar Friends Quest',
+    tag: 'Admin',
+    fn: 'admin_list_friend_quests',
+    params: [{ from: 'query', key: 'search', as: 'p_search', type: 'string', required: false, max: 80 }],
+  }),
+  rpcRoute({
+    method: 'DELETE',
+    path: '/admin/friendships/:friendshipId',
+    summary: 'Hapus pertemanan',
+    tag: 'Admin',
+    fn: 'admin_remove_friendship',
+    params: [
+      { from: 'path', key: 'friendshipId', as: 'p_friendship_id', type: 'string', min: 1 },
+      reason(),
+    ],
+  }),
+  rpcRoute({
+    method: 'PATCH',
+    path: '/admin/friend-quests/:questId',
+    summary: 'Ubah target dan hadiah Friends Quest',
+    tag: 'Admin',
+    fn: 'admin_update_friend_quest',
+    params: [
+      { from: 'path', key: 'questId', as: 'p_quest_id', type: 'string', min: 1 },
+      { from: 'body', key: 'targetXp', as: 'p_target_xp', type: 'integer', min: 1, max: 100_000 },
+      { from: 'body', key: 'rewardXp', as: 'p_reward_xp', type: 'integer', min: 0, max: 10_000 },
+      { from: 'body', key: 'rewardCoins', as: 'p_reward_coins', type: 'integer', min: 0, max: 10_000 },
+      reason(),
+    ],
+  }),
+];

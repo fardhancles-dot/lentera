@@ -3,6 +3,9 @@
 Dokumen ini mencatat implementasi Admin Dashboard, batas keamanan, hasil pengujian,
 dan langkah penerapan. Sumber kebenaran tetap skema database dan kode aktual.
 
+Panduan singkat mengelola katalog item, toko, dan hadiah event ada di
+[`ADMIN_ITEMS.md`](./ADMIN_ITEMS.md).
+
 ## Status
 
 - **Kode frontend selesai** untuk modul yang tercantum di bawah.

@@ -1,6 +1,42 @@
 # Testing
 
-## Bukti eksekusi terakhir — 11 November 2026
+## Bukti eksekusi — 11 Desember 2026 (arsitektur terpisah)
+
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| TypeScript frontend + shared + tests | `npx tsc --noEmit` | **Lulus, 0 error.** |
+| TypeScript backend | `npx tsc -p backend/tsconfig.json --noEmit` | **Lulus, 0 error.** |
+| TypeScript frontend (tsconfig mandiri) | `npx tsc -p frontend/tsconfig.json --noEmit` | **Lulus, 0 error.** |
+| Unit test | `npx vitest run` | **181 test lulus (20 file).** |
+| Build frontend | `npx vite build --config frontend/vite.config.ts` | **Lulus**, output `frontend/dist`; Phaser tetap chunk terpisah. |
+| Build backend | `npx tsc -p backend/tsconfig.json` | **Lulus**, output `backend/dist`. |
+| API + pemisahan (database nyata) | `npm run dev:api` lalu `node --env-file=.env scripts/verify-api-separation.mjs` | **20/20 lulus** (health, 401 tanpa token, CORS allow/deny, login, sesi, profil, katalog 21 baris, player state, wallet, quest, toko, mastery, 30 level, refresh, akses token baru, logout, token logout ditolak). |
+| Browser E2E | `npm run test:e2e` | **11 lulus, 12 dilewati, 0 gagal** (5,6 menit; Chrome headless). |
+| Kebocoran kredensial | `grep` pada `frontend/dist` | Tidak ada URL project Supabase maupun anon key di bundle. |
+
+E2E yang lulus mencakup: profil + pengaturan persist setelah reload, seluruh rute aplikasi
+terbuka tanpa error konsol, Toko/Tas, alur lesson (mulai → jawab → feedback → lanjut),
+layout mobile tanpa overflow, reduced motion, Practice Hub, form auth mobile, redirect root
+sesuai sesi, audio setelah gesture, dan peta petualangan.
+
+E2E yang dilewati membutuhkan `SUPABASE_ACCESS_TOKEN` (pembuatan akun sementara, konfirmasi
+email, reset password, Developer Dashboard, item, background CMS) atau akun kedua
+(`E2E_EMAIL_2`/`E2E_PASSWORD_2`, `E2E_FRIEND_*`). Kondisi gerbang ini sudah ada sebelum
+pemisahan; helper token di `friends-quest.spec.ts` sudah disesuaikan ke penyimpanan token
+baru (`lentera.auth.v1`).
+
+### Menjalankan ulang verifikasi API
+
+```bash
+# terminal 1
+npm run dev:api
+
+# terminal 2
+node --env-file=.env scripts/verify-api-separation.mjs
+# opsional: API_BASE_URL=https://api.produksi/api/v1
+```
+
+## Bukti eksekusi sebelumnya — 11 November 2026
 
 | Pemeriksaan | Perintah | Hasil |
 | --- | --- | --- |

@@ -108,6 +108,7 @@ export function createConversation({ question, onChange }: MiniGameProps): MiniG
     const button = el('button', {
       class: 'play-option play-option--speech',
       attrs: { type: 'button', 'aria-pressed': 'false' },
+      dataset: { optionId: option.id },
     });
     button.append(el('span', { class: 'play-option__label', text: option.label }));
     button.addEventListener('click', () => {

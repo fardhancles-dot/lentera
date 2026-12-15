@@ -215,6 +215,7 @@ function parseProfile(value: Json): FriendProfile {
     followingCount: Math.max(0, asNumber(record.followingCount)),
     followingPrivate: asBoolean(record.followingPrivate),
     statsVisible: asBoolean(record.statsVisible),
+    achievementsVisible: asBoolean(record.achievementsVisible, asBoolean(record.statsVisible)),
     relation: asRelation(record.relation),
     requestId: typeof record.requestId === 'string' ? record.requestId : null,
     totalXp: nullableNumber(record.totalXp),
@@ -222,6 +223,18 @@ function parseProfile(value: Json): FriendProfile {
     level: nullableNumber(record.level),
     levelTitle: typeof record.levelTitle === 'string' ? record.levelTitle : null,
     levelProgressPercent: nullableNumber(record.levelProgressPercent),
+    nextLevelXp: nullableNumber(record.nextLevelXp),
+    createdAt: asString(record.createdAt),
+    accountNumber: nullableNumber(record.accountNumber),
+    achievementsTotal: nullableNumber(record.achievementsTotal),
+    achievementList: asArray(record.achievementList).map((item) => {
+      const row = asRecord(item);
+      return {
+        title: asString(row.title, 'Prestasi'),
+        description: asString(row.description),
+        unlockedAt: typeof row.unlockedAt === 'string' ? row.unlockedAt : null,
+      };
+    }),
     currentStreak: nullableNumber(record.currentStreak),
     longestStreak: nullableNumber(record.longestStreak),
     completedLessons: nullableNumber(record.completedLessons),
@@ -497,12 +510,14 @@ export const socialService = {
     const profile = await run(() => socialRepository.getFriendProfile(username), parseProfile);
 
     if (!profile.statsVisible || profile.totalXp === null) return profile;
+    const totalXp = profile.totalXp;
 
     try {
       const thresholds = await loadLevelThresholds();
       return {
         ...profile,
-        levelProgressPercent: progressPercentForXp(profile.totalXp, thresholds),
+        levelProgressPercent: progressPercentForXp(totalXp, thresholds),
+        nextLevelXp: thresholds.find((entry) => entry.xpRequired > totalXp)?.xpRequired ?? null,
       };
     } catch {
       // The profile itself remains usable if the reference query fails.

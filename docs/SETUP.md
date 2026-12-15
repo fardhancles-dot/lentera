@@ -8,13 +8,17 @@ berurutan.
 - Node.js 22 atau lebih baru (`node -v`).
 - npm (`npm -v`).
 - Akun Supabase gratis.
-- Akun Vercel (untuk deploy).
+- Host untuk backend API (Vercel/Pages hanya statis) dan akun Vercel untuk deploy frontend.
 
 ## 2. Install dependency
 
 ```bash
-npm install
+npm install                                   # tooling root (vite, vitest, playwright, tsx)
+npm --prefix backend install                   # dependency backend (opsional; root sudah menyediakannya)
 ```
+
+Proyek terdiri dari dua aplikasi: `frontend/` (UI) dan `backend/` (API). Keduanya punya
+`package.json` sendiri dan dapat di-install/dijalankan terpisah.
 
 ## 3. Buat project Supabase
 
@@ -96,28 +100,36 @@ Tanpa redirect URL yang benar, tautan verifikasi/reset akan ditolak.
 
 **Project Settings → API**:
 
-- `Project URL` → `VITE_SUPABASE_URL`
-- `anon` / `publishable` key → `VITE_SUPABASE_ANON_KEY`
+- `Project URL` → `SUPABASE_URL` (backend)
+- `anon` / `publishable` key → `SUPABASE_ANON_KEY` (backend)
 
-Jangan pernah memakai `service_role` di frontend. Kunci itu melewati RLS dan hanya boleh
-hidup di server/Edge Function.
+Kredensial ini **hanya** disimpan backend. Jangan pernah memakai `service_role` di frontend,
+dan jangan menambahkan prefix `VITE_` pada kredensial database: semua nilai `VITE_*` ikut
+terkirim ke browser.
 
-## 6. Buat file `.env`
+## 6. Buat file environment
+
+Backend (root `.env`):
 
 ```bash
 cp .env.example .env
 ```
 
-Isi:
-
 ```env
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
+SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+SUPABASE_ANON_KEY=eyJhbGciOi...
+PORT=3001
+CORS_ORIGINS=http://localhost:5173,http://localhost:4173
 ```
 
-Opsional:
+Frontend (`frontend/.env.local`):
+
+```bash
+cp frontend/.env.example frontend/.env.local
+```
 
 ```env
+VITE_API_BASE_URL=http://localhost:3001/api/v1
 VITE_GAME_NAME=Lentera
 VITE_GAME_TAGLINE=Petualangan belajar yang seru
 VITE_GAME_VERSION=0.1.0
@@ -126,8 +138,11 @@ VITE_APP_URL=http://localhost:5173
 ```
 
 `VITE_APP_URL` dipakai untuk redirect email. Jika kosong, aplikasi memakai origin browser.
+Saat `vite dev`, frontend memakai `http://localhost:3001/api/v1` bila `VITE_API_BASE_URL`
+kosong.
 
-Restart dev server setiap kali `.env` berubah.
+Restart `npm run dev:api` setiap kali env backend berubah, dan `npm run dev` setiap kali env
+frontend berubah.
 
 ## 7. Jalankan migration
 
@@ -232,16 +247,22 @@ cd backend
 npx supabase db push --remote <project-ref> --password <db-password> --include-all --yes
 ```
 
-Jangan menaruh token atau password database di frontend; `VITE_*` hanya untuk URL dan
-anon key publik. Periksa dulu dengan `npx supabase db push --dry-run --include-all`.
+Jangan menaruh token atau password database di frontend maupun di env backend runtime;
+backend hanya membutuhkan `SUPABASE_URL` + `SUPABASE_ANON_KEY`. Periksa dulu dengan
+`npx supabase db push --dry-run --include-all`.
 `npm run setup:supabase` melakukan langkah ini otomatis dengan working directory
 `backend/`.
 
 ## 8. Uji registrasi
 
 ```bash
-npm run dev
+npm run dev:api   # terminal 1 — backend
+npm run dev       # terminal 2 — frontend
+# atau: npm run dev:all
 ```
+
+Pastikan `GET http://localhost:3001/api/v1/health` mengembalikan
+`"databaseConfigured": true` sebelum mengetes form.
 
 1. Buka `http://localhost:5173/register`.
 2. Isi nama, email, password minimal 6 karakter (tidak wajib huruf besar, angka, atau
@@ -319,12 +340,12 @@ lengkap, arsitektur, dan daftar environment variables ada di
 1. Push repository ke GitHub.
 2. Vercel → **Add New → Project** → import repository.
 3. Framework preset: **Vite**.
-4. Build command: `npm run build`. Output directory: `dist`.
-5. Tambahkan environment variables yang sama seperti `.env`:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
+4. Build command: `npm run build`. Output directory: `frontend/dist`.
+5. Tambahkan environment variable frontend:
+   - `VITE_API_BASE_URL` = URL backend produksi (mis. `https://api.domainmu.com/api/v1`)
    - opsional `VITE_APP_URL` = URL produksi
-6. Deploy.
+6. Deploy backend (`npm run build:api` + `npm start:api`) ke host Node, lalu isi
+   `SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `CORS_ORIGINS` (termasuk domain Vercel).
 7. Tambahkan domain Vercel ke **Redirect URLs** Supabase.
 8. Uji register (langsung masuk), lupa password dengan OTP, dan login ulang di domain
    produksi.
@@ -334,9 +355,10 @@ lengkap, arsitektur, dan daftar environment variables ada di
 ### GitHub Pages
 
 1. Settings → Pages → Source: **GitHub Actions** (repository privat butuh GitHub Pro).
-2. Tambahkan repository variables `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+2. Tambahkan repository variable `VITE_API_BASE_URL` (URL backend produksi).
 3. Push ke `main`; workflow `.github/workflows/deploy-pages.yml` membangun dengan base
-   `/lentera/`, menyalin `index.html` ke `404.html` untuk deep link, lalu men-deploy.
+   `/lentera/`, menyalin `index.html` ke `404.html` untuk deep link, lalu men-deploy
+   `frontend/dist`.
 4. Pastikan `https://fardhancles-dot.github.io/lentera/**` ada di Redirect URLs Supabase.
 
 Jangan memakai `npm run build` biasa untuk GitHub Pages: build itu memakai base `/` dan
@@ -346,7 +368,9 @@ aset akan 404 di sub-path.
 
 | Gejala | Penyebab umum | Solusi |
 | --- | --- | --- |
-| Halaman `/setup` muncul | env belum terisi | Isi `.env`, restart `npm run dev`. |
+| Halaman `/setup` muncul | env frontend/backend belum terisi | Isi `VITE_API_BASE_URL` (frontend) dan `SUPABASE_URL`/`SUPABASE_ANON_KEY` (backend), lalu restart kedua proses. |
+| Halaman terbuka tetapi data kosong | backend tidak berjalan / URL API salah | Cek `GET /api/v1/health`, lalu pastikan `VITE_API_BASE_URL` menunjuk ke sana. |
+| Request diblokir `403 origin_not_allowed` | origin frontend belum terdaftar | Tambahkan ke `CORS_ORIGINS` backend, restart API. |
 | “Profil belum dapat dimuat” setelah login | migration belum dijalankan / trigger gagal | Jalankan migration; cek log Postgres. |
 | Email reset tidak berisi kode 6 angka | Template memakai email bawaan paket gratis | Pasang SMTP kustom, lalu tambahkan `{{ .Token }}` ke template Reset Password. |
 | Email reset gagal, log `525 Unauthorized IP address` | Pembatasan Authorized IPs aktif untuk SMTP | **Settings → Security → Authorized IPs → Deactivate for SMTP keys**. |

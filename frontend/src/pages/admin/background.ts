@@ -24,7 +24,7 @@ const SLOTS: SlotConfig[] = [
     slot: 'desktop',
     title: 'Background Desktop',
     description:
-      'Dipakai peta belajar di komputer dan laptop untuk seluruh mata pelajaran.',
+      'Digunakan sebagai background global peta level dan halaman game Lentera pada komputer dan laptop.',
     hint: 'Gunakan gambar landscape, disarankan 1920×1080 atau lebih (rasio 16:9), JPG/PNG/WebP maksimal 10 MB.',
     field: 'backgroundDesktopUrl',
     previewClass: 'admin-bg-preview--desktop',
@@ -33,7 +33,7 @@ const SLOTS: SlotConfig[] = [
     slot: 'mobile',
     title: 'Background Mobile',
     description:
-      'Dipakai peta belajar di smartphone untuk seluruh mata pelajaran.',
+      'Digunakan sebagai background global peta level dan halaman game Lentera pada smartphone.',
     hint: 'Gunakan gambar portrait, disarankan 1080×1920 atau lebih (rasio 9:16), JPG/PNG/WebP maksimal 10 MB.',
     field: 'backgroundMobileUrl',
     previewClass: 'admin-bg-preview--mobile',
@@ -52,7 +52,7 @@ function backgroundCard(config: SlotConfig, settings: AdminSiteSettings): HTMLEl
   const empty = el('div', { class: 'admin-bg-preview__empty' }, [
     icon(config.slot === 'desktop' ? 'globe' : 'phone', 26),
     el('span', { text: 'Belum ada background khusus' }),
-    el('small', { text: 'Peta belajar memakai ilustrasi bawaan.' }),
+    el('small', { text: 'Peta belajar dan game memakai ilustrasi bawaan.' }),
   ]);
   const preview = el('div', { class: `admin-bg-preview ${config.previewClass}` }, [
     image,
@@ -91,15 +91,15 @@ function backgroundCard(config: SlotConfig, settings: AdminSiteSettings): HTMLEl
       image.style.display = '';
       empty.style.display = 'none';
       status.textContent = pending
-        ? 'Pratinjau gambar baru. Klik Simpan untuk menerapkannya ke semua peta belajar.'
-        : 'Background ini sedang dipakai di seluruh peta belajar.';
+        ? 'Pratinjau gambar baru. Klik Simpan untuk menerapkannya ke peta belajar dan halaman game.'
+        : 'Background ini dipakai di seluruh peta belajar dan halaman game.';
       return;
     }
     image.removeAttribute('src');
     image.style.display = 'none';
     empty.style.display = '';
     status.textContent =
-      'Belum ada background. Peta belajar memakai ilustrasi bawaan.';
+      'Belum ada background. Peta belajar dan game memakai ilustrasi bawaan.';
   };
 
   image.addEventListener('error', () => {
@@ -124,7 +124,7 @@ function backgroundCard(config: SlotConfig, settings: AdminSiteSettings): HTMLEl
       };
       await adminService.saveSiteSettings(
         payload as Json,
-        `Perbarui background ${config.slot} peta belajar`,
+        `Perbarui background ${config.slot} peta belajar dan game`,
       );
 
       savedUrl = uploaded.url;
@@ -137,11 +137,11 @@ function backgroundCard(config: SlotConfig, settings: AdminSiteSettings): HTMLEl
       paint(savedUrl, false);
       choose.textContent = 'Ganti gambar';
       showToast(
-        `Background ${config.slot} berhasil diperbarui untuk semua mata pelajaran.`,
+        `Background ${config.slot} berhasil diperbarui untuk peta belajar dan halaman game.`,
         'success',
       );
-      // Keep the shared public settings in sync so the map uses the new image
-      // without a full page reload.
+      // Keep the shared public settings in sync so the map and gameplay use
+      // the new image without a full page reload.
       await contentService.refresh();
     } catch (error) {
       showToast(
@@ -203,7 +203,7 @@ export async function renderBackground(ctx: AdminSectionContext): Promise<void> 
     ctx.root.replaceChildren(
       el('p', {
         class: 'admin-bg-intro',
-        text: 'Kelola tampilan background peta belajar untuk seluruh mata pelajaran. Pengaturan ini global: gambar desktop dan gambar mobile yang tersimpan di sini dipakai semua mata pelajaran, termasuk mata pelajaran yang ditambahkan nanti.',
+        text: 'Kelola background global game Lentera dan peta belajar untuk seluruh mata pelajaran. Setiap gambar desktop dan mobile yang disimpan di sini akan digunakan secara otomatis oleh peta level dan background game, termasuk seluruh mata pelajaran yang sudah tersedia maupun yang ditambahkan nantinya.',
       }),
       el('div', { class: 'admin-bg-grid' }, [
         backgroundCard(SLOTS[0]!, settings),
@@ -211,7 +211,7 @@ export async function renderBackground(ctx: AdminSectionContext): Promise<void> 
       ]),
       el('p', {
         class: 'form-hint',
-        text: 'Gambar disimpan di bucket content-media dan URL-nya tersimpan di site_settings, sehingga tetap ada setelah halaman dimuat ulang maupun setelah login kembali.',
+        text: 'Gambar disimpan di bucket content-media dan URL-nya tersimpan di site_settings. Satu gambar desktop dan satu gambar mobile dipakai bersama oleh peta level dan halaman game, serta tetap ada setelah halaman dimuat ulang maupun setelah login kembali.',
       }),
     );
   } catch (error) {

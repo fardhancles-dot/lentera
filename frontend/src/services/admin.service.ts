@@ -48,7 +48,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   question_ids_required: 'Pilih minimal satu soal untuk dihapus.',
   question_ids_too_many: 'Maksimal 100 soal dapat dihapus sekaligus.',
   subject_category_invalid:
-    'Kategori mata pelajaran harus Mapel Umum, Bahasa Daerah, Kursus Bahasa, atau Kejuruan.',
+    'Kategori mata pelajaran harus Mapel Umum, Pendidikan Agama, Bahasa Daerah, Kursus Bahasa, atau Kejuruan.',
   question_prompt_required: 'Pertanyaan wajib diisi.',
   question_options_required: 'Tipe soal ini membutuhkan minimal dua pilihan.',
   question_exactly_one_correct: 'Tepat satu pilihan harus menjadi kunci jawaban.',
@@ -922,6 +922,29 @@ export const adminService = {
     ),
 
   getGamification: () => run(() => adminRepository.getGamification(), parseGamification),
+  getItems: () =>
+    run(
+      () => adminRepository.getItems(),
+      (value) => {
+        const data = record(value);
+        return {
+          items: array(data.items).map(record),
+          events: array(data.events).map(record),
+        };
+      },
+    ),
+  saveItem: (payload: Json, reason: string) =>
+    run(() => adminRepository.saveItem(payload, reason), (value) => record(value)),
+  setEventReward: (eventId: string, itemId: string | null, quantity: number, reason: string) =>
+    run(
+      () => adminRepository.setEventReward(eventId, itemId, quantity, reason),
+      (value) => record(value),
+    ),
+  distributeItem: (username: string, itemId: string, delta: number, reason: string) =>
+    run(
+      () => adminRepository.distributeItem(username, itemId, delta, reason),
+      (value) => record(value),
+    ),
   getDiamondOverview: (limit = 50) =>
     run(() => adminRepository.getDiamondOverview(limit), parseDiamondOverview),
   saveQuestDiamonds: (questId: string, rewardDiamonds: number, reason: string) =>

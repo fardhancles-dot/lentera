@@ -1,8 +1,8 @@
-import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import type { AuthEventName, AuthSessionTokens, AuthUser } from '../../../shared/contracts/api';
 import { appEnv } from '../config/env';
-import { authRepository } from '../repositories/auth.repository';
+import { authApi } from '../services/api/auth';
+import { subscribeAuthEvents } from '../services/api/authEvents';
 import { profileService } from '../services/profile.service';
-import { getSupabase } from '../services/supabase/client';
 import type { SessionState, SessionUser } from '../types/auth';
 import type { ProfileRow, UserSettingsRow } from '../types/database';
 
@@ -41,21 +41,15 @@ class SessionStore {
   }
 
   private async bootstrap(): Promise<void> {
-    if (!appEnv.isSupabaseConfigured) {
-      this.setState({ status: 'unconfigured', user: null });
-      return;
-    }
-
-    const supabase = getSupabase();
-    if (!supabase) {
+    if (!appEnv.isBackendConfigured) {
       this.setState({ status: 'unconfigured', user: null });
       return;
     }
 
     if (!this.subscribed) {
       this.subscribed = true;
-      authRepository.onAuthStateChange((event, session) => {
-        // Defer work so we never await Supabase calls inside the auth callback.
+      subscribeAuthEvents((event, session) => {
+        // Ditunda agar tidak ada await di dalam callback event.
         window.setTimeout(() => {
           void this.handleAuthEvent(event, session);
         }, 0);
@@ -63,24 +57,30 @@ class SessionStore {
     }
 
     try {
-      const { data, error } = await authRepository.getSession();
-      if (error) console.error('[session] getSession failed', error);
-      await this.applySession(data.session ?? null);
+      // Tautan pemulihan password membawa token di hash URL.
+      const recovered = await authApi.adoptRecoveryFromUrl();
+      if (recovered) return;
+
+      const user = await authApi.restore();
+      await this.applyUser(user);
     } catch (error) {
       console.error('[session] bootstrap failed', error);
       this.setState({ status: 'anonymous', user: null });
     }
   }
 
-  private async handleAuthEvent(event: AuthChangeEvent, session: Session | null): Promise<void> {
+  private async handleAuthEvent(
+    event: AuthEventName,
+    _session: AuthSessionTokens | null,
+  ): Promise<void> {
     switch (event) {
       case 'PASSWORD_RECOVERY':
         this.setState({ recoveryMode: true });
-        await this.applySession(session);
+        await this.applyUser(await this.safeFetchUser());
         break;
       case 'SIGNED_IN':
       case 'INITIAL_SESSION':
-        await this.applySession(session);
+        await this.applyUser(await this.safeFetchUser());
         break;
       case 'USER_UPDATED':
         await this.refresh();
@@ -95,32 +95,41 @@ class SessionStore {
     }
   }
 
-  private async applySession(session: Session | null): Promise<void> {
-    if (!session?.user) {
+  private async safeFetchUser(): Promise<AuthUser | null> {
+    try {
+      return await authApi.fetchUser();
+    } catch (error) {
+      console.warn('[session] gagal membaca sesi aktif', error);
+      return null;
+    }
+  }
+
+  private async applyUser(user: AuthUser | null): Promise<void> {
+    if (!user) {
       this.setState({ status: 'anonymous', user: null });
       return;
     }
 
-    const userId = session.user.id;
+    const userId = user.id;
     if (this.state.status === 'authenticated' && this.state.user?.id === userId) return;
     if (this.loadPromise && this.loadPromiseUserId === userId) return this.loadPromise;
 
-    const email = session.user.email ?? this.state.user?.email ?? '';
+    const email = user.email || this.state.user?.email || '';
     this.loadPromiseUserId = userId;
 
     const promise = (async () => {
       try {
-        const bundle = await profileService.loadSessionUser(userId, email);
+        const bundle = await profileService.loadSessionUser();
 
         if (!bundle) {
-          console.error('[session] profile or settings row is missing for', userId);
+          console.error('[session] profil atau pengaturan tidak ditemukan untuk', userId);
           this.setState({ status: 'anonymous', user: null });
           return;
         }
 
-        this.setState({ status: 'authenticated', user: bundle });
+        this.setState({ status: 'authenticated', user: { ...bundle, email } });
       } catch (error) {
-        console.error('[session] failed to load the player bundle', error);
+        console.error('[session] gagal memuat data pemain', error);
         this.setState({ status: 'anonymous', user: null });
       }
     })();
@@ -136,12 +145,11 @@ class SessionStore {
     }
   }
 
-  /** Re-reads the current Supabase session and loads the player bundle. */
+  /** Membaca ulang sesi dari backend (dipakai setelah verifikasi kode). */
   async sync(): Promise<void> {
-    if (!appEnv.isSupabaseConfigured) return;
+    if (!appEnv.isBackendConfigured) return;
     try {
-      const { data } = await authRepository.getSession();
-      await this.applySession(data.session ?? null);
+      await this.applyUser(await authApi.fetchUser());
     } catch (error) {
       console.error('[session] sync failed', error);
     }
@@ -152,8 +160,8 @@ class SessionStore {
     if (!current) return;
 
     try {
-      const bundle = await profileService.loadSessionUser(current.id, current.email);
-      if (bundle) this.setState({ status: 'authenticated', user: bundle });
+      const bundle = await profileService.loadSessionUser();
+      if (bundle) this.setState({ status: 'authenticated', user: { ...bundle, email: current.email } });
     } catch (error) {
       console.error('[session] refresh failed', error);
     }
@@ -179,7 +187,7 @@ class SessionStore {
   }
 
   async signOut(): Promise<void> {
-    await authRepository.signOut().catch((error) => console.error('[session] signOut', error));
+    await authApi.logout().catch((error) => console.error('[session] signOut', error));
     this.setState({ status: 'anonymous', user: null, recoveryMode: false });
   }
 }

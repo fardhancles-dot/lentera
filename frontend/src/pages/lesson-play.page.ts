@@ -1,6 +1,10 @@
 import type { PageModule } from '../app/router';
 import { kikoMarkup } from '../components/brandArt';
+import { applyGlobalBackground } from '../components/globalBackground';
+import { createHintReveal, highlightHintOption } from '../components/hintReveal';
 import { icon } from '../components/icons';
+import { createQuickItems, type QuickItemsHandle } from '../components/quickItems';
+import { showToast } from '../components/toast';
 import { audioEngine } from '../game/audio/audioEngine';
 import { createMiniGame, isMiniGameSupported } from '../game/minigames';
 import type { MiniGameView } from '../game/minigames/types';
@@ -15,6 +19,7 @@ import {
 import { studyService } from '../services/study.service';
 import { playerStore, type PlayerStoreState } from '../stores/player.store';
 import { sessionStore } from '../stores/session.store';
+import type { HintReveal } from '../types/rewards';
 import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Lesson' };
@@ -88,6 +93,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
   let resultStage: { destroy: () => void } | null = null;
   let heartbeatTimer: number | null = null;
   let lastInteractionAt = Date.now();
+  let quickItems: QuickItemsHandle | null = null;
 
   const markInteraction = () => {
     lastInteractionAt = Date.now();
@@ -154,6 +160,8 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     resultStage?.destroy();
     resultStage = null;
+    quickItems?.destroy();
+    quickItems = null;
     // Leaving the game always refreshes the map, even after an unfinished
     // attempt, so an "in progress" state is never served from the cache.
     curriculumService.invalidateSubjectPath(user.id, subjectSlug);
@@ -238,6 +246,8 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
   const renderGame = () => {
     if (!start || disposed) return;
+    quickItems?.destroy();
+    quickItems = null;
 
     const progressBar = el('span', { class: 'play-progress__bar' });
     const progress = el(
@@ -260,6 +270,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     });
 
     const body = el('div', { class: 'play-body' });
+    const stage = el('div', { class: 'play-stage' }, [body]);
     const footer = el('div', { class: 'play-footer' });
     const live = el('div', {
       class: 'play-feedback-slot',
@@ -288,10 +299,11 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
           counter,
         ]),
       ]),
-      el('main', { class: 'play-main' }, [body, live]),
+      el('main', { class: 'play-main' }, [stage, live]),
       footer,
     ]);
 
+    applyGlobalBackground(shell);
     ctx.outlet.replaceChildren(shell);
     paintHearts(playerStore.getState());
     setProgress(progressBar, progress, answeredCount, start.questions.length);
@@ -310,6 +322,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
       : null;
 
     const answerArea = el('div', { class: 'play-answer' });
+    const hintSlot = el('div', { class: 'hint-slot' });
     const checkButton = el('button', {
       class: 'btn btn--block btn--lg',
       attrs: { type: 'button', disabled: true },
@@ -351,6 +364,20 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
         })()
       : null;
 
+    const showHint = (reveal: HintReveal) => {
+      hintSlot.replaceChildren(createHintReveal(reveal));
+      highlightHintOption(answerArea, reveal);
+    };
+
+    quickItems = createQuickItems({
+      getContext: () => (start ? { type: 'lesson', id: start.attemptId } : null),
+      getQuestionId: () => start?.questions[index]?.id ?? null,
+      onReveal: showHint,
+      getShieldAttempt: () =>
+        start?.lesson.heartsEnabled ? start.attemptId : null,
+    });
+    stage.append(quickItems.element);
+
     body.append(
       el('div', { class: 'play-card' }, [
         el('div', { class: 'play-card__top' }, [instruction, topic]),
@@ -379,6 +406,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
                 ]),
               )),
         hint,
+        hintSlot,
         answerArea,
       ]),
     );
@@ -403,6 +431,19 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
           setProgress(progressBar, progress, answeredCount, start!.questions.length);
           audioEngine.play(result.isCorrect ? 'correct' : 'wrong');
           if (!result.isCorrect) void playerStore.load(true);
+
+          if (result.heartShieldUsed) {
+            view?.setDisabled(false);
+            checkButton.replaceChildren(
+              icon('check', 20),
+              document.createTextNode('Periksa jawaban'),
+            );
+            setCheckEnabled(Boolean(view?.getAnswer()));
+            showShieldProtection(result, live, checkButton);
+            void quickItems?.refresh();
+            return;
+          }
+
           showFeedback(result, view!, live, footer, progressBar, progress);
         } catch (error) {
           if (disposed) return;
@@ -446,6 +487,45 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
     // Focus the first interactive control for keyboard players.
     window.setTimeout(() => view?.focus(), 30);
+  };
+
+  const showShieldProtection = (
+    result: AnswerResult,
+    live: HTMLElement,
+    checkButton: HTMLButtonElement,
+  ) => {
+    const remaining = result.shieldQuantity;
+    live.replaceChildren(
+      el('div', { class: 'play-feedback play-feedback--shield' }, [
+        el('div', { class: 'play-feedback__head' }, [
+          el('span', { class: 'play-feedback__icon' }, [icon('shield', 20)]),
+          el('div', {}, [
+            el('p', {
+              class: 'play-feedback__title',
+              text: 'Heart Shield melindungi nyawamu!',
+            }),
+            el('p', {
+              class: 'play-feedback__answer',
+              text: 'Hearts tidak berkurang. Soal ini tetap terbuka — coba jawab lagi.',
+            }),
+            el('p', {
+              class: 'play-feedback__body',
+              text:
+                result.shieldQuantity > 0
+                  ? `Sisa Heart Shield: ${result.shieldQuantity}.`
+                  : 'Heart Shield di tasmu sudah habis.',
+            }),
+          ]),
+        ]),
+      ]),
+    );
+    showToast(
+      remaining > 0
+        ? `Heart Shield melindungi nyawamu. Sisa ${remaining}.`
+        : 'Heart Shield melindungi nyawamu. Item habis.',
+      'success',
+    );
+    checkButton.focus({ preventScroll: true });
   };
 
   const showFeedback = (

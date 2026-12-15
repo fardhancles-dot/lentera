@@ -79,6 +79,8 @@ function parseCourse(value: unknown): CourseMastery | null {
     due: asCount(record.due),
     accuracy: asPercent(record.accuracy),
     masteryPercent: asPercent(record.masteryPercent),
+    practiceSessions: asCount(record.practiceSessions),
+    averageScore: asCount(record.averageScore),
   };
 }
 

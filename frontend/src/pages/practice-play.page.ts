@@ -1,5 +1,8 @@
 import type { PageModule } from '../app/router';
+import { applyGlobalBackground } from '../components/globalBackground';
+import { createHintReveal, highlightHintOption } from '../components/hintReveal';
 import { icon } from '../components/icons';
+import { createQuickItems, type QuickItemsHandle } from '../components/quickItems';
 import { createMiniGame } from '../game/minigames';
 import type { MiniGameView } from '../game/minigames/types';
 import { formatClock, RAMP_UP_SECONDS } from '../game/practice/scoring';
@@ -13,6 +16,7 @@ import {
 } from '../services/practice.service';
 import { playerStore } from '../stores/player.store';
 import { sessionStore } from '../stores/session.store';
+import type { HintReveal } from '../types/rewards';
 import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Latihan' };
@@ -77,11 +81,14 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
   let questionStartedAt = 0;
   let timerChip: HTMLElement | null = null;
   let comboSlot: HTMLElement | null = null;
+  let quickItems: QuickItemsHandle | null = null;
 
   ctx.onCleanup(() => {
     disposed = true;
     window.clearInterval(countdownTimer);
     window.clearInterval(rampTimer);
+    quickItems?.destroy();
+    quickItems = null;
     if (subjectSlug) curriculumService.invalidateSubjectPath(user.id, subjectSlug);
   });
 
@@ -155,8 +162,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
           list.append(el('li', {}, [link]));
         }
 
-        ctx.outlet.replaceChildren(
-          el('div', { class: 'play-shell practice-shell' }, [
+        const chooserShell = el('div', { class: 'play-shell practice-shell' }, [
             el('header', { class: 'play-top' }, [
               el('a', { class: 'play-exit', attrs: { href: backHref, 'aria-label': 'Kembali' } }, [
                 icon('close', 20),
@@ -177,8 +183,9 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
                 list,
               ]),
             ]),
-          ]),
-        );
+          ]);
+        applyGlobalBackground(chooserShell);
+        ctx.outlet.replaceChildren(chooserShell);
       } catch (error) {
         if (disposed) return;
         ctx.outlet.replaceChildren(
@@ -285,6 +292,8 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
   const renderGame = () => {
     if (!start || disposed) return;
+    quickItems?.destroy();
+    quickItems = null;
 
     const total = start.questions.length;
     const progressBar = el('span', { class: 'play-progress__bar' });
@@ -320,6 +329,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     });
 
     const body = el('div', { class: 'play-body' });
+    const stage = el('div', { class: 'play-stage' }, [body]);
     const footer = el('div', { class: 'play-footer' });
     const live = el('div', { class: 'play-feedback-slot', attrs: { 'aria-live': 'polite' } });
 
@@ -335,13 +345,22 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
         ]),
         el('div', { class: 'practice-hud' }, [timerChip, comboSlot, counter]),
       ]),
-      el('main', { class: 'play-main' }, [body, live]),
+      el('main', { class: 'play-main' }, [stage, live]),
       footer,
     ]);
+    applyGlobalBackground(shell);
 
     ctx.outlet.replaceChildren(shell);
 
     const question = start.questions[index]!;
+    // Dibuat sebelum createMiniGame: sebagian mekanik memanggil callback
+    // kesiapan secara sinkron, sehingga tombol harus sudah ada (hindari TDZ).
+    const checkButton = el('button', {
+      class: 'btn btn--block btn--lg',
+      attrs: { type: 'button', disabled: true },
+    });
+    checkButton.append(icon('check', 20), document.createTextNode('Periksa jawaban'));
+
     const view: MiniGameView = createMiniGame(question, (ready) => {
       checkButton.disabled = !ready || busy;
     });
@@ -356,6 +375,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
       : null;
 
     const answerArea = el('div', { class: 'play-answer' }, [view.answer]);
+    const hintSlot = el('div', { class: 'hint-slot' });
     const hint = question.hint
       ? (() => {
           const hintText = el('p', { class: 'play-hint__text', text: question.hint });
@@ -374,11 +394,17 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
         })()
       : null;
 
-    const checkButton = el('button', {
-      class: 'btn btn--block btn--lg',
-      attrs: { type: 'button', disabled: true },
+    const showHint = (reveal: HintReveal) => {
+      hintSlot.replaceChildren(createHintReveal(reveal));
+      highlightHintOption(answerArea, reveal);
+    };
+
+    quickItems = createQuickItems({
+      getContext: () => (start ? { type: 'practice', id: start.sessionId } : null),
+      getQuestionId: () => start?.questions[index]?.id ?? null,
+      onReveal: showHint,
     });
-    checkButton.append(icon('check', 20), document.createTextNode('Periksa jawaban'));
+    stage.append(quickItems.element);
 
     body.append(
       el('div', { class: 'play-card' }, [
@@ -408,6 +434,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
                 ]),
               )),
         hint,
+        hintSlot,
         answerArea,
       ]),
     );

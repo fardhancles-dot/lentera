@@ -96,6 +96,12 @@ export interface AnswerResult {
   answeredCount: number;
   totalCount: number;
   alreadyAnswered: boolean;
+  retry: boolean;
+  heartShieldUsed: boolean;
+  heartLost: boolean;
+  canRetry: boolean;
+  shieldQuantity: number;
+  shieldItemName: string;
 }
 
 export interface LessonSummary {
@@ -314,6 +320,12 @@ function parseAnswer(payload: Json): AnswerResult {
     answeredCount: asNumber(root.answeredCount),
     totalCount: asNumber(root.totalCount),
     alreadyAnswered: asBoolean(root.alreadyAnswered),
+    retry: asBoolean(root.retry),
+    heartShieldUsed: asBoolean(root.heartShieldUsed),
+    heartLost: asBoolean(root.heartLost),
+    canRetry: asBoolean(root.canRetry),
+    shieldQuantity: Math.max(0, asNumber(root.shieldQuantity)),
+    shieldItemName: asString(root.shieldItemName),
   };
 }
 

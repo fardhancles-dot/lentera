@@ -94,14 +94,14 @@ async function render(ctx: Parameters<PageModule['render']>[0]): Promise<void> {
       class: 'auth-card__subtitle',
       text: 'Buat akun gratis. Progres belajarmu akan tersimpan di cloud.',
     }),
-    !appEnv.isSupabaseConfigured
+    !appEnv.isBackendConfigured
       ? el('div', { style: { marginTop: '1rem' } }, [
           el('div', { class: 'banner banner--warning' }, [
             icon('alert', 20),
             el('div', {}, [
-              el('p', { class: 'banner__title', text: 'Supabase belum dikonfigurasi' }),
+              el('p', { class: 'banner__title', text: 'Backend belum dikonfigurasi' }),
               el('p', { class: 'banner__body' }, [
-                'Pendaftaran membutuhkan backend. ',
+                'Pendaftaran membutuhkan API backend. ',
                 el('a', { attrs: { href: '/setup' } }, ['Ikuti panduan setup']),
               ]),
             ]),

@@ -1,52 +1,29 @@
-import { requireSupabase } from '../services/supabase/client';
+import { apiClient } from '../services/api/client';
 import type { Json } from '../types/database';
 
-function raise(error: { message: string; code?: string } | null): never {
-  const wrapped = new Error(error?.message ?? 'Permintaan Friends Quest gagal.');
-  if (error?.code) Object.assign(wrapped, { code: error.code });
-  throw wrapped;
-}
-
 /**
- * Friend quests are created, joined, progressed, and claimed on the server.
- * The browser never sends contribution XP or a reward amount.
+ * Friends Quest dibuat, diikuti, dan diklaim di server. Browser tidak pernah
+ * mengirim XP kontribusi atau jumlah hadiah.
  */
 export const friendsQuestRepository = {
-  async list(): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('get_my_friend_quests');
-    if (error) raise(error);
-    return data;
+  list(): Promise<Json> {
+    return apiClient.get<Json>('/friend-quests');
   },
 
-  async create(
+  create(
     title: string,
     targetXp: number,
     rewardXp: number,
     rewardCoins: number,
   ): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('create_friend_quest', {
-      p_title: title,
-      p_target_xp: targetXp,
-      p_reward_xp: rewardXp,
-      p_reward_coins: rewardCoins,
-    });
-    if (error) raise(error);
-    return data;
+    return apiClient.post<Json>('/friend-quests', { title, targetXp, rewardXp, rewardCoins });
   },
 
-  async join(code: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('join_friend_quest', {
-      p_code: code,
-    });
-    if (error) raise(error);
-    return data;
+  join(code: string): Promise<Json> {
+    return apiClient.post<Json>('/friend-quests/join', { code });
   },
 
-  async claim(questId: string): Promise<Json> {
-    const { data, error } = await requireSupabase().rpc('claim_friend_quest_reward', {
-      p_quest_id: questId,
-    });
-    if (error) raise(error);
-    return data;
+  claim(questId: string): Promise<Json> {
+    return apiClient.post<Json>(`/friend-quests/${encodeURIComponent(questId)}/claim`);
   },
 };

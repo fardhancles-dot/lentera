@@ -1,0 +1,2203 @@
+/*
+ * Desain baru Lentera SiKiko (migrasi dari folder referensi `lentera-sikiko`).
+ * Semua kelas memakai awalan `dk-` supaya tidak bentrok dengan stylesheet
+ * halaman lama (.card, .hero, .btn, .ring, ...). Animasi maskot ada di
+ * design-animations.css.
+ */
+
+/* ===== Kerangka aplikasi ===== */
+.dk-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 100dvh;
+  background: #dff3ff;
+  color: #1f1a4d;
+  --dk-shadow: 0 10px 26px rgba(45, 110, 45, 0.16);
+  --dk-radius: 24px;
+}
+
+.dk-sidebar {
+  position: sticky;
+  top: 14px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 214px;
+  max-height: calc(100dvh - 28px);
+  margin: 14px 0 14px 14px;
+  padding: 14px 12px 12px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 44px -30px rgba(31, 26, 77, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.dk-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 10px;
+  color: #1f1a4d;
+  text-decoration: none;
+  border-bottom: 1px solid #eef1f7;
+}
+
+.dk-brand:hover {
+  color: #1f1a4d;
+}
+
+.dk-brand__face {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+}
+
+.dk-brand__face .face {
+  width: 100%;
+  height: 100%;
+}
+
+.dk-brand__text {
+  display: grid;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.dk-brand__text b {
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.dk-brand__text small {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8b88a8;
+}
+
+.dk-nav {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 2px 0;
+}
+
+.dk-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 0;
+  background: none;
+  color: #7d7a99;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.dk-nav__item:hover {
+  background: #f4f1fd;
+  color: #4a4770;
+}
+
+.dk-nav__item:active {
+  transform: scale(0.97);
+}
+
+.dk-nav__item[aria-current='page'] {
+  background: #e9f9d9;
+  color: #2f8f24;
+}
+
+.dk-nav__ico {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+}
+
+.dk-nav__ico .ico {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-nav__item[aria-current='page'] .dk-nav__ico .ico {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.dk-nav__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-nav__more {
+  color: #7d7a99;
+}
+
+.dk-me {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding: 9px 8px 2px;
+  border-top: 1px solid #eef1f7;
+  color: #1f1a4d;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.dk-me__meta {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.dk-me__meta b {
+  font-size: 0.84rem;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-me__meta small {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b88a8;
+}
+
+.dk-me .avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+}
+
+/* ===== Area utama + latar dunia ===== */
+.dk-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100dvh;
+}
+
+.dk-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px clamp(12px, 1.8vw, 26px) 10px;
+  background: linear-gradient(rgba(214, 243, 255, 0.92), rgba(214, 243, 255, 0));
+}
+
+.dk-topbar__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #1e3a6e;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-res {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dk-res__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 16px -8px rgba(31, 26, 77, 0.45);
+  color: #1f1a4d;
+  font-weight: 900;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dk-res__pill:hover {
+  color: #1f1a4d;
+}
+
+.dk-res__pill .art {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.dk-res__pill b {
+  min-width: 1.1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dk-res__pill.is-losing {
+  animation: dk-shake 0.6s ease;
+}
+
+.dk-res__pill.is-gaining {
+  animation: dk-pop 0.7s ease;
+}
+
+@keyframes dk-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px) rotate(-2deg); }
+  55% { transform: translateX(3px) rotate(2deg); }
+  80% { transform: translateX(-2px); }
+}
+
+@keyframes dk-pop {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+}
+
+.dk-res__plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  color: #fff;
+  background: linear-gradient(#7be03f, #3fae1f);
+  box-shadow: 0 2px 0 #2f8f14;
+  cursor: pointer;
+}
+
+.dk-res__plus .ico {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.dk-iconbtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #3a5a8a;
+  box-shadow: 0 6px 16px -8px rgba(31, 26, 77, 0.45);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.dk-iconbtn:hover {
+  transform: translateY(-1px);
+  color: #2f6fd0;
+}
+
+.dk-iconbtn:active {
+  transform: scale(0.93);
+}
+
+.dk-iconbtn .ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-iconbtn .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.dk-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.dk-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(#a9e0ff 0%, #cdeeff 26%, #e6f9c9 56%, #b6ec7d 100%);
+}
+
+.dk-stage--plain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.62));
+}
+
+.dk-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dk-scene > * {
+  position: absolute;
+}
+
+.dk-scene .cloud {
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.9;
+  box-shadow: 26px -12px 0 3px #fff, 54px 0 0 #fff;
+}
+
+.dk-scene .c1 { width: 64px; height: 24px; left: 8%; top: 12%; }
+.dk-scene .c2 { width: 54px; height: 20px; left: 58%; top: 7%; }
+.dk-scene .c3 { width: 44px; height: 16px; left: 78%; top: 18%; }
+
+.dk-scene .hill {
+  border-radius: 50%;
+}
+
+.dk-scene .h1 { left: -14%; top: 26%; width: 62%; height: 42%; background: radial-gradient(#a8ee6f, #7bd844); }
+.dk-scene .h2 { right: -16%; top: 20%; width: 58%; height: 44%; background: radial-gradient(#b3f27b, #85de4d); }
+.dk-scene .h3 { left: -20%; right: -20%; bottom: -30%; height: 60%; background: linear-gradient(#9fe66a, #6fd13f); }
+
+.dk-scene .castle {
+  right: 5%;
+  top: 9%;
+  width: clamp(90px, 11vw, 165px);
+  opacity: 0.95;
+}
+
+.dk-scene .tree {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #5cc43a;
+  box-shadow: inset -8px -6px 0 #46a82a;
+}
+
+.dk-scene .t1 { left: 34%; top: 32%; }
+.dk-scene .t2 { right: 30%; top: 30%; width: 34px; height: 34px; }
+.dk-scene .t3 { left: 12%; bottom: 22%; width: 38px; height: 38px; }
+
+.dk-stage--plain .dk-scene {
+  opacity: 0.3;
+}
+
+.dk-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: clamp(10px, 1.2vw, 20px) clamp(12px, 1.8vw, 26px) clamp(24px, 3vw, 40px);
+}
+
+/* ===== Kartu, tombol, dan label dasar ===== */
+.dk-card {
+  border-radius: var(--dk-radius);
+  background: #fff;
+  box-shadow: var(--dk-shadow);
+  border: 1px solid #fff;
+}
+
+.dk-cardhead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+}
+
+.dk-cardhead .art {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.dk-cardhead h2,
+.dk-cardhead h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.dk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 0.92rem;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(#6fd43b, #3fae1f);
+  box-shadow: 0 4px 0 #2f8f14, 0 8px 14px rgba(47, 143, 20, 0.22);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+
+.dk-btn .ico {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.dk-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2f8f14;
+}
+
+.dk-btn--line {
+  background: #fff;
+  color: #2f8f24;
+  border: 2px solid #58cc02;
+  box-shadow: none;
+}
+
+.dk-btn--ghost {
+  background: #f1f3f8;
+  color: #4a4670;
+  box-shadow: 0 3px 0 #d5d9e4;
+}
+
+.dk-btn:disabled {
+  filter: grayscale(0.35);
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ===== Beranda ===== */
+.dk-home {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr) minmax(0, 0.86fr);
+  grid-template-areas:
+    'hero hero hero'
+    'target menu side'
+    'promo promo promo';
+  gap: clamp(10px, 1.3vw, 18px);
+  align-items: start;
+}
+
+.dk-hero {
+  grid-area: hero;
+  position: relative;
+  min-height: clamp(170px, 25vh, 280px);
+  padding: clamp(12px, 1.4vw, 20px) clamp(4px, 0.6vw, 10px) 0;
+}
+
+.dk-hero__copy {
+  position: relative;
+  z-index: 2;
+  max-width: min(60%, 620px);
+}
+
+.dk-hello {
+  display: inline-block;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(190, 240, 150, 0.94);
+  font-weight: 900;
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  color: #2a3a14;
+}
+
+.dk-name {
+  margin: 6px 0 0;
+  font-family: 'Baloo 2', var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  line-height: 1.02;
+  color: #17305e;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.75);
+  word-break: break-word;
+}
+
+.dk-sub {
+  margin: 6px 0 0;
+  max-width: 34ch;
+  font-weight: 800;
+  font-size: clamp(0.82rem, 1.15vw, 1.02rem);
+  line-height: 1.35;
+  color: #23406e;
+}
+
+.dk-hero__mascot {
+  position: absolute;
+  right: clamp(2%, 6vw, 12%);
+  bottom: -8px;
+  z-index: 1;
+  height: clamp(180px, 30vh, 320px);
+  width: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 18px rgba(30, 60, 20, 0.18));
+}
+
+.dk-hero__mascot .mascot {
+  height: 100%;
+  width: auto;
+}
+
+.dk-target {
+  grid-area: target;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  text-align: center;
+}
+
+.dk-target .dk-cardhead {
+  align-self: stretch;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+.dk-target .dk-cardhead .art {
+  width: 30px;
+  height: 30px;
+}
+
+.dk-target__main {
+  margin: 0;
+  font-weight: 900;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: #34345e;
+}
+
+.dk-target__detail {
+  margin: 0;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #7b7a9e;
+  line-height: 1.35;
+}
+
+.dk-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(78px, 9vw, 112px);
+  aspect-ratio: 1;
+  margin: 6px 0 2px;
+  border-radius: 50%;
+  background: conic-gradient(#4fc21f calc(var(--p, 0) * 1%), #e8eaf5 0);
+}
+
+.dk-ring::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.dk-ring b {
+  position: relative;
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  font-weight: 900;
+  color: #23406e;
+}
+
+.dk-target .dk-btn {
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.dk-menu {
+  grid-area: menu;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 9px;
+  padding: 9px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.62), 0 0 26px rgba(255, 255, 255, 0.6);
+}
+
+.dk-mbtn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 7px 14px 7px 12px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  text-align: left;
+  font: inherit;
+  font-weight: 900;
+  font-size: clamp(0.95rem, 1.5vw, 1.18rem);
+  line-height: 1.12;
+  color: var(--dk-tx);
+  text-decoration: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 52%), var(--dk-bg);
+  box-shadow: 0 5px 0 var(--dk-sh), 0 10px 18px rgba(40, 90, 30, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.dk-mbtn:hover {
+  transform: translateY(-2px);
+}
+
+.dk-mbtn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--dk-sh);
+}
+
+.dk-mbtn .art {
+  width: clamp(38px, 4.4vw, 54px);
+  height: clamp(38px, 4.4vw, 54px);
+  flex: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.15));
+}
+
+.dk-mbtn__label {
+  min-width: 0;
+}
+
+.dk-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(28px, 3vw, 38px);
+  height: clamp(28px, 3vw, 38px);
+  border-radius: 50%;
+  background: var(--dk-ac);
+  color: #fff;
+}
+
+.dk-chev .ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-m-green { --dk-bg: linear-gradient(#b4f07d, #74d63f); --dk-sh: #4aa82a; --dk-tx: #1e3a12; --dk-ac: #3fae1f; }
+.dk-m-gold { --dk-bg: linear-gradient(#fff0b0, #fbd04a); --dk-sh: #d9a21a; --dk-tx: #6e4208; --dk-ac: #f5a700; }
+.dk-m-violet { --dk-bg: linear-gradient(#e6cbff, #bd8cf6); --dk-sh: #9460d6; --dk-tx: #3f1a7a; --dk-ac: #a24cf0; }
+.dk-m-blue { --dk-bg: linear-gradient(#d3ecff, #92cdfb); --dk-sh: #5da7e6; --dk-tx: #1b3a78; --dk-ac: #3b9cf2; }
+
+.dk-side {
+  grid-area: side;
+  display: grid;
+  gap: clamp(10px, 1.2vw, 16px);
+  align-content: start;
+}
+
+.dk-wallet {
+  padding: 13px 15px 14px;
+}
+
+.dk-wallet__coins {
+  margin: 2px 0 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #5a5a82;
+}
+
+.dk-wallet__coins b {
+  display: block;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  font-weight: 900;
+  color: #17305e;
+  line-height: 1.1;
+}
+
+.dk-wallet .dk-btn {
+  width: 100%;
+}
+
+.dk-mission {
+  position: relative;
+  padding: 13px 15px 14px;
+  overflow: hidden;
+}
+
+.dk-mission p {
+  margin: 2px 0 10px;
+  max-width: 62%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #6b6890;
+}
+
+.dk-mission .dk-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.dk-mission__gift {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  width: clamp(54px, 7vw, 78px);
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+.dk-mission__gift .art {
+  width: 100%;
+  height: auto;
+}
+
+.dk-promo {
+  grid-area: promo;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 20px);
+  padding: 12px clamp(14px, 2vw, 26px) 12px clamp(78px, 12vw, 176px);
+  border-radius: 28px;
+  background: linear-gradient(90deg, #d9f6b8, #f6f9bd 52%, #d6f3a6);
+  box-shadow: var(--dk-shadow), inset 0 0 0 3px #fff;
+}
+
+.dk-promo__copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.dk-promo__copy h3 {
+  margin: 0;
+  font-size: clamp(0.98rem, 1.5vw, 1.35rem);
+  font-weight: 900;
+  color: #23406e;
+}
+
+.dk-promo__copy p {
+  margin: 2px 0 0;
+  font-size: clamp(0.72rem, 1vw, 0.9rem);
+  font-weight: 700;
+  color: #3f5a52;
+}
+
+.dk-promo__gift {
+  position: absolute;
+  left: clamp(12px, 2vw, 26px);
+  bottom: 2px;
+  width: clamp(58px, 8vw, 120px);
+  pointer-events: none;
+}
+
+.dk-promo__gift .art {
+  width: 100%;
+  height: auto;
+}
+
+/* ===== Halaman UI-only / status sistem ===== */
+.dk-page {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 18px);
+  align-content: start;
+}
+
+.dk-pagehead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dk-pagehead__back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1e4aa8;
+  box-shadow: var(--dk-shadow);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.dk-pagehead__back .ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-pagehead h1 {
+  margin: 0;
+  font-family: 'Baloo 2', var(--font-sans);
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: #1d2c78;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dk-pagehead p {
+  margin: 2px 0 0;
+  font-size: clamp(0.78rem, 1.05vw, 0.95rem);
+  font-weight: 800;
+  color: #2a3a8a;
+}
+
+.dk-soon {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff8e2;
+  border: 2px dashed #f0c65a;
+  color: #6a4d05;
+}
+
+.dk-soon .art,
+.dk-soon .ico {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.dk-soon b {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+.dk-soon p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.dk-panel {
+  padding: clamp(14px, 1.6vw, 22px);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--dk-shadow);
+}
+
+.dk-panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #1d2c78;
+}
+
+.dk-panel p {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #4a4670;
+}
+
+.dk-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 14px;
+  border-radius: 22px;
+  background: #f6f9ff;
+  text-align: center;
+}
+
+.dk-empty b {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #34345e;
+}
+
+.dk-empty small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7b7a9e;
+}
+
+.dk-fieldrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.dk-field {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #f8faff;
+  border: 1px solid #e6ebf5;
+}
+
+.dk-field small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8b88a8;
+}
+
+.dk-field b {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #34345e;
+}
+
+/* ===== With Friends (desain baru, terpisah dari Teman) ===== */
+.dk-fr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 26vw, 340px);
+  gap: clamp(12px, 1.6vw, 22px);
+  align-items: start;
+}
+
+.dk-fr__main {
+  display: grid;
+  gap: clamp(10px, 1.2vw, 16px);
+  min-width: 0;
+}
+
+.dk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), var(--dk-shadow);
+}
+
+.dk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  border: 0;
+  font: inherit;
+  font-weight: 900;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1d2c78;
+}
+
+.dk-chip.on {
+  background: linear-gradient(#6fd43b, #2f9a12);
+  color: #fff;
+  box-shadow: 0 3px 0 #1f7a0c;
+}
+
+.dk-chip .art {
+  width: 24px;
+  height: 24px;
+}
+
+.dk-chip:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.dk-arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px 4px;
+}
+
+.dk-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+}
+
+.dk-medal {
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 13vw, 150px);
+  height: clamp(84px, 13vw, 150px);
+}
+
+.dk-medal__ring {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 7%;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #7a5be0, #f5c542, #7a5be0, #c9a6ff, #f5c542, #7a5be0);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.6), 0 0 22px rgba(160, 200, 255, 0.75);
+}
+
+.dk-medal__in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #f2ffe0, #a8e878);
+}
+
+.dk-medal__in .avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.dk-medal__in .dk-sil {
+  width: 70%;
+  height: 70%;
+  color: #9fc2ea;
+}
+
+.dk-medal--ghost .dk-medal__ring {
+  background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.85), rgba(190, 225, 255, 0.5));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 0 24px rgba(150, 210, 255, 0.8);
+}
+
+.dk-medal--ghost .dk-medal__in {
+  background: radial-gradient(circle at 40% 30%, rgba(205, 228, 250, 0.75), rgba(150, 190, 240, 0.45));
+}
+
+.dk-slot__name {
+  margin-top: 6px;
+  font-size: clamp(0.86rem, 1.3vw, 1.05rem);
+  font-weight: 900;
+  color: #1d2c78;
+  text-align: center;
+  text-shadow: 0 1px 0 #fff;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-slot__level {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(#6fd43b, #2f9a12);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.72rem;
+}
+
+.dk-pod {
+  width: clamp(120px, 20vw, 240px);
+  height: auto;
+  margin-top: 4px;
+}
+
+.dk-vs {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}
+
+.dk-vs b {
+  font-family: 'Baloo 2', var(--font-sans);
+  font-style: italic;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1;
+  color: #ffc42e;
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 5px 6px rgba(160, 90, 0, 0.32));
+}
+
+.dk-frbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
+.dk-frbar .dk-chip {
+  box-shadow: 0 0 0 3px rgba(150, 215, 255, 0.75), var(--dk-shadow);
+}
+
+.dk-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 28px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: clamp(0.9rem, 1.4vw, 1.1rem);
+  font-weight: 900;
+  color: #5a3a05;
+  background: linear-gradient(#ffe27a, #f5b628);
+  box-shadow: 0 5px 0 #c98a0a, 0 0 0 4px rgba(255, 255, 255, 0.7), 0 10px 22px rgba(240, 170, 20, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.dk-go .art {
+  width: 22px;
+  height: 22px;
+}
+
+.dk-go:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.dk-go:disabled {
+  filter: grayscale(0.4);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.dk-panel--friends {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  background: rgba(240, 248, 255, 0.9);
+}
+
+.dk-ftabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.dk-ftab {
+  flex: 1;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 900;
+  font-size: 0.8rem;
+  color: #1d2c78;
+  background: none;
+  cursor: pointer;
+}
+
+.dk-ftab.on {
+  color: #fff;
+  background: linear-gradient(#6fd43b, #2f9a12);
+  box-shadow: 0 3px 0 #1f7a0c;
+}
+
+.dk-ftab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dk-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #6b7aa8;
+}
+
+.dk-search .ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dk-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1d2c78;
+}
+
+.dk-search input:disabled {
+  color: #9a98b5;
+}
+
+/* ===== Leaderboard Rank (desain baru, visual saja) ===== */
+.dk-lb {
+  display: grid;
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+  gap: clamp(12px, 1.6vw, 20px);
+  align-items: start;
+}
+
+.dk-lb__emblem {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 16px 16px;
+  border-radius: 28px;
+  background: rgba(240, 246, 255, 0.94);
+  box-shadow: var(--dk-shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+
+.dk-lb__emblem svg {
+  display: block;
+  width: min(78%, 260px);
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgba(80, 40, 160, 0.32));
+}
+
+.dk-lb__label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b5aa8;
+}
+
+.dk-lb__points {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+  font-weight: 900;
+  color: #1d2c78;
+}
+
+.dk-lb__points .art {
+  width: 24px;
+  height: 24px;
+}
+
+.dk-lb__hint {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #6b6890;
+}
+
+/* ===== Drawer "Lainnya" dan navigasi bawah ===== */
+.dk-drawer-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.dk-drawer-layer[data-open='true'] {
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.dk-drawer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(25, 22, 60, 0.42);
+  opacity: 0;
+  transition: opacity 0.28s;
+}
+
+.dk-drawer-layer[data-open='true'] .dk-drawer__backdrop {
+  opacity: 1;
+}
+
+.dk-drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: min(84vw, 340px);
+  padding: 14px 14px 20px;
+  background: #fff;
+  box-shadow: 8px 0 30px rgba(20, 20, 60, 0.18);
+  transform: translateX(-104%);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow-y: auto;
+}
+
+.dk-drawer-layer[data-open='true'] .dk-drawer {
+  transform: none;
+}
+
+.dk-drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #eef1f7;
+}
+
+.dk-drawer__head .dk-brand__face {
+  width: 34px;
+  height: 34px;
+}
+
+.dk-drawer__head b {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #1f1a4d;
+}
+
+.dk-drawer__nav {
+  display: grid;
+  gap: 2px;
+}
+
+.dk-dr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #3b4a35;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.dk-dr:hover {
+  background: #f3faeb;
+}
+
+.dk-dr__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #eefbe3;
+  color: #2f8f24;
+}
+
+.dk-dr__ico .ico {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-dr__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.dk-dr__chev {
+  width: 18px;
+  height: 18px;
+  color: #a3a1ba;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dk-dr--leave {
+  color: #c0392b;
+}
+
+.dk-dr--leave .dk-dr__ico {
+  background: #fdecea;
+  color: #c0392b;
+}
+
+.dk-bottomnav {
+  display: none;
+}
+
+/* Notifikasi: titik merah */
+.dk-shell .notification-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4b4b;
+  border: 2px solid #fff;
+  transform: scale(0);
+  transition: transform 0.18s;
+}
+
+.dk-shell .notification-dot[data-active='true'] {
+  transform: scale(1);
+}
+
+/* ===== Dasar ikon & ilustrasi desain baru ===== */
+/* SVG desain baru tidak membawa width/height, jadi ukurannya diatur di sini. */
+.dk-shell .ico {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dk-shell .art {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.dk-res__val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dk-brandpill {
+  display: none;
+}
+
+.dk-hamburger {
+  display: none;
+}
+
+.dk-hide-mobile {
+  display: inline-flex;
+}
+
+.dk-show-mobile {
+  display: none;
+}
+
+.dk-dr__chev .ico {
+  width: 100%;
+  height: 100%;
+}
+
+.page-header__eyebrow .ico {
+  width: 14px;
+  height: 14px;
+}
+
+main.dk-content {
+  margin: 0 auto;
+}
+
+/*
+ * Peta belajar memakai mode layar penuh: tanpa padding, dan tinggi `.page`
+ * dihitung dari header baru + navigasi bawah. Tanpa ini `.journey-map`
+ * (height:100%) tidak punya tinggi acuan.
+ */
+.dk-content.shell__main--journey {
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.dk-content.shell__main--journey .page {
+  height: calc(100dvh - 66px);
+}
+
+@media (max-width: 1023px) {
+  .dk-content.shell__main--journey .page {
+    height: calc(
+      100dvh - 96px - var(--bottom-nav-height, 68px) - env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+.dk-lb__me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dk-lb__me .avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.dk-lb__me b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-lb__mascot {
+  display: block;
+  width: min(100%, 230px);
+  height: auto;
+  margin: 14px auto 0;
+}
+
+/* ===== Responsif ===== */
+@media (max-width: 1180px) {
+  .dk-home {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      'hero hero'
+      'target menu'
+      'side side'
+      'promo promo';
+  }
+
+  .dk-side {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dk-hero__mascot {
+    height: clamp(170px, 24vh, 260px);
+    right: 3%;
+  }
+
+  .dk-fr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1023px) {
+  .dk-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dk-sidebar {
+    display: none;
+  }
+
+  .dk-topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: rgba(214, 243, 255, 0.95);
+    box-shadow: 0 6px 18px -14px rgba(31, 26, 77, 0.55);
+  }
+
+  .dk-topbar__title {
+    display: none;
+  }
+
+  .dk-brandpill {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.1;
+  }
+
+  .dk-brandpill b {
+    font-size: 0.88rem;
+    font-weight: 900;
+    color: #1e3a6e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dk-brandpill small {
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: #6b7aa8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dk-res {
+    order: 3;
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .dk-res__pill {
+    justify-content: center;
+    gap: 4px;
+    padding: 3px 6px 3px 3px;
+    font-size: 0.8rem;
+    min-width: 0;
+  }
+
+  .dk-res__pill .art {
+    width: 22px;
+    height: 22px;
+  }
+
+  .dk-res__plus {
+    width: 16px;
+    height: 16px;
+  }
+
+  .dk-iconbtn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dk-iconbtn .avatar {
+    width: 27px;
+    height: 27px;
+  }
+
+  .dk-content {
+    padding: 10px 10px calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .dk-home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'hero'
+      'target'
+      'menu'
+      'side'
+      'promo';
+  }
+
+  .dk-hero {
+    min-height: clamp(180px, 34vh, 280px);
+    padding: 6px 2px 0;
+  }
+
+  .dk-hero__copy {
+    max-width: 62%;
+  }
+
+  .dk-hero__mascot {
+    height: clamp(170px, 32vh, 260px);
+    right: -2%;
+  }
+
+  .dk-side {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dk-promo {
+    padding: 10px 12px 10px clamp(80px, 26vw, 140px);
+    border-radius: 22px;
+  }
+
+  .dk-bottomnav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: space-around;
+    gap: 2px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -6px 22px rgba(40, 50, 110, 0.16);
+  }
+
+  .dk-bottomnav .dk-nav__item {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    padding: 5px 2px;
+    font-size: 0.66rem;
+    text-align: center;
+  }
+
+  .dk-bottomnav .dk-nav__ico {
+    width: 26px;
+    height: 26px;
+  }
+
+  .dk-bottomnav .dk-nav__label {
+    max-width: 100%;
+  }
+
+  .dk-arena {
+    padding: 4px 0 0;
+  }
+
+  .dk-frbar {
+    justify-content: center;
+  }
+
+  .dk-go {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dk-panel--friends {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .dk-lb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .dk-name {
+    font-size: clamp(1.8rem, 9vw, 2.6rem);
+  }
+
+  .dk-sub {
+    font-size: 0.8rem;
+    max-width: 26ch;
+  }
+
+  .dk-hero {
+    min-height: 210px;
+  }
+
+  .dk-hero__mascot {
+    height: clamp(150px, 40vw, 220px);
+    right: -6%;
+  }
+
+  .dk-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dk-promo {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 14px 12px 96px;
+    border-radius: 20px;
+  }
+
+  .dk-promo .dk-btn {
+    align-self: stretch;
+  }
+
+  .dk-promo__gift {
+    width: 76px;
+  }
+
+  .dk-mbtn {
+    min-height: 62px;
+    font-size: 0.94rem;
+    border-width: 2px;
+  }
+
+  .dk-arena {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .dk-medal {
+    width: clamp(70px, 22vw, 100px);
+    height: clamp(70px, 22vw, 100px);
+  }
+
+  .dk-pod {
+    width: clamp(96px, 30vw, 150px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .dk-hamburger {
+    display: grid;
+  }
+
+  .dk-hide-mobile {
+    display: none;
+  }
+
+  .dk-show-mobile {
+    display: inline-flex;
+  }
+
+  .dk-lb__mascot {
+    width: min(70%, 190px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dk-shell * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* =====================================================================
+   PENYAMBUNG DESAIN BARU ↔ APLIKASI
+   Semua aturan desain asli ada di `design-reference.css` (salinan apa
+   adanya dari folder referensi, di-scope ke `.dk-ref`). Blok ini hanya
+   menambah hal yang dibutuhkan aplikasi: ukuran root, titik notifikasi,
+   avatar asli, dan wadah untuk halaman yang belum dipindahkan.
+   ===================================================================== */
+
+.dk-ref {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Nilai resource di dalam kapsul header tetap bisa diklik. */
+.dk-ref .dk-pill-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+/* Pembungkus ikon agar titik notifikasi bisa menempel di sudutnya. */
+.dk-ref .dk-dot-host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dk-ref .dk-dot-host .notification-dot {
+  top: -2px;
+  right: -2px;
+  border: 2px solid #fff;
+}
+
+/* Wajah maskot di brand & drawer. */
+.dk-ref .dk-face {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.dk-ref .dk-face .face {
+  width: 100%;
+  height: 100%;
+}
+
+.dk-ref .brand .dk-face {
+  width: 58px;
+  height: 58px;
+}
+
+/* Avatar asli pemain di kaki sidebar dan header mobile. */
+.dk-ref .me .avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.dk-ref .hdr-avatar {
+  overflow: hidden;
+}
+
+.dk-ref .hdr-avatar .avatar {
+  width: 100%;
+  height: 100%;
+}
+
+/* Pengumuman situs mengambang di atas panggung (desain tidak punya slot). */
+.dk-ref .dk-announce {
+  position: absolute;
+  top: 80px;
+  left: 34px;
+  z-index: 6;
+  display: grid;
+  gap: 6px;
+  max-width: min(420px, 60vw);
+}
+
+.dk-ref .dk-announce .site-announcement {
+  margin: 0;
+  box-shadow: var(--shadow);
+}
+
+/* Halaman yang belum dipindahkan ke markup desain tetap bisa digulir. */
+.dk-ref .content.legacy {
+  display: block;
+  max-width: none;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  grid-template-rows: none;
+  grid-template-columns: none;
+  grid-template-areas: none;
+  padding: clamp(14px, 2vh, 22px) clamp(14px, 2.6vw, 34px) clamp(16px, 2.4vh, 28px);
+}
+
+.dk-ref .content.legacy .page {
+  height: auto;
+  min-height: 100%;
+}
+
+.dk-ref .content.legacy.shell__main--journey {
+  padding: 0;
+  overflow: hidden;
+}
+
+.dk-ref .content.legacy.shell__main--journey .page {
+  height: 100%;
+}
+
+@media (max-width: 760px) {
+  .dk-ref .dk-announce {
+    top: 108px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+
+  .dk-ref .content.legacy {
+    padding: 112px 12px calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .dk-ref .content.legacy.shell__main--journey {
+    padding: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Netralkan aturan lama yang kebetulan memakai nama kelas sama.
+   Desain memakai kelas generik (.hero, .brand, .nav-item, .btn, .card),
+   jadi properti yang hanya didefinisikan stylesheet lama perlu direset
+   agar tampilannya sama dengan folder referensi.
+   --------------------------------------------------------------------- */
+.dk-ref .hero {
+  display: block;
+  gap: 0;
+  align-items: normal;
+  padding: 0;
+}
+
+.dk-ref .brand {
+  padding: 0;
+  text-decoration: none;
+}
+
+.dk-ref .nav-item {
+  min-height: 0;
+  text-decoration: none;
+}
+
+.dk-ref .btn {
+  min-height: 0;
+  border: 0;
+  letter-spacing: 0;
+}
+
+.dk-ref .card {
+  border: 0;
+}
+
+.dk-ref .mbtn,
+.dk-ref .pill .plus,
+.dk-ref .me,
+.dk-ref .dr-item,
+.dk-ref .lb-gift,
+.dk-ref .promo .btn {
+  text-decoration: none;
+}
+
+/* Halaman latihan/profil memakai nama kelas yang sama dengan halaman lama. */
+.dk-ref .learn .hero,
+.dk-ref .train .hero,
+.dk-ref .store .hero,
+.dk-ref .mission .hero,
+.dk-ref .profile .hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* =====================================================================
+ * Tambahan kecil untuk halaman yang dimigrasi dari desain referensi.
+ * Hanya menyambungkan markup desain ke data/shell aplikasi; nilai warna,
+ * radius, dan tipografi tetap memakai aturan referensi di atas.
+ * ===================================================================== */
+/* Avatar asli pemain menggantikan siluet di kartu Profil. */
+.dk-ref .pf-av .avatar{width:100%;height:100%;border-radius:50%;background:none}
+.dk-ref .pf-av .avatar svg,
+.dk-ref .pf-av .avatar img{width:100%;height:100%;border-radius:50%}
+/* Tombol salin username di samping handle. */
+.dk-ref .pf-copy{display:inline-grid;place-items:center;color:#5b5880}
+.dk-ref .pf-copy .ico{width:1.2em;height:1.2em}
+/* Blok Prestasi di dalam panel Misi (komponen yang sama dengan Profil). */
+.dk-ref .ms-panel .ms-ach{flex:none;margin-top:min(1.2vh,12px)}
+.dk-ref .ms-panel .ms-ach .pf-badges{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+/* Kartu "Pergi ke Toko" memakai tautan bergaya tombol desain. */
+.dk-ref .bg-more a.btn{text-decoration:none}
+/* Toko: maskot desain berukuran tinggi hero. Saat katalog berisi sedikit item,
+   hero memanjang dan maskot ikut membesar hingga menutupi judul. Batasi ke
+   ukuran desain aslinya (clamp 220-320px) tanpa mengubah posisi. */
+@media (min-width:1024px){
+  .dk-ref .content.store .mascot{height:auto;width:clamp(220px,24vw,320px);top:-26px;bottom:auto}
+}
+/* Mobile: maskot Toko tidak boleh menutupi judul dan subjudul. */
+@media (max-width:1023px){
+  .dk-ref .st-hero .name,.dk-ref .st-hero .sub{max-width:64%}
+}
+/* Misi: panel kini memuat misi nyata + blok Prestasi. Di layar lebar beri panel
+   ruang gulir sendiri supaya baris hero, tab, dan banner event tidak terhimpit
+   (pola yang sama sudah dipakai desain untuk layar kecil). */
+@media (min-width:1024px){
+  .dk-ref .content.mission{grid-template-rows:minmax(0,1fr) auto minmax(0,1.7fr) auto}
+  .dk-ref .content.mission .ms-panel{overflow-y:auto;scrollbar-width:thin}
+}
+/* With Friends: tombol pertandingan yang belum punya sistem tampil nonaktif. */
+.dk-ref .go:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.2)}
+.dk-ref .go:disabled:hover{transform:none}
+/* Avatar asli pemain di medali arena. */
+.dk-ref .m-in .avatar{width:100%;height:100%;border-radius:50%;background:none}
+.dk-ref .m-in .avatar svg,.dk-ref .m-in .avatar img{width:100%;height:100%}
+/* Keterangan status mode yang belum tersedia, di dalam panel teman. */
+.dk-ref .fr-note{display:flex;gap:.5em;align-items:flex-start;font-size:clamp(9px,1.7vh,13px);font-weight:700;color:#5b5880;line-height:1.3}
+/* Badge status pencarian memakai ukuran desain. */
+.dk-ref .pavw .avatar{width:100%;height:100%;border-radius:10px}
+.dk-ref .pavw .avatar svg,.dk-ref .pavw .avatar img{width:100%;height:100%}
+/* Papan peringkat: baris pemain sendiri memakai avatar asli. */
+.dk-ref .lb-av .avatar{width:100%;height:100%;border-radius:50%}
+.dk-ref .lb-av .avatar svg,.dk-ref .lb-av .avatar img{width:100%;height:100%}
+
+/* Belajar: kartu subjek berupa tautan, jadi jangan mewarisi garis bawah teks. */
+.dk-ref a.subj{text-decoration:none;color:inherit}
+/* Latihan: jumlah mode nyata lebih banyak daripada desain, sehingga panel
+   butuh ruang gulir sendiri dan hero tidak boleh terhimpit. */
+@media (min-width:1024px){
+  .dk-ref .content.train{grid-template-rows:minmax(0,1fr) minmax(0,2.4fr) auto}
+  .dk-ref .content.train .pr-main{overflow-y:auto;min-height:0}
+}
+/* Tas: maskot mengikuti tinggi hero. Batasi ke ukuran desain supaya judul dan
+   subjudul tidak tertutup saat kartu tas sedikit. */
+@media (min-width:1024px){
+  .dk-ref .bag-hero .mascot{height:clamp(170px,32vh,300px)}
+}
+/* Mobile: maskot Tas diperkecil agar judul "Tas Saya" tetap terbaca. */
+@media (max-width:1023px){
+  .dk-ref .bag-hero .mascot{height:clamp(105px,15vh,135px)}
+}
+/* With Friends: label tombol bar tidak boleh patah dua baris. */
+.dk-ref .fr-bar .chip-btn{white-space:nowrap}
+/* Leaderboard: papan dengan sedikit baris tidak boleh melar setinggi panel. */
+.dk-ref .lb-list{align-content:start;grid-auto-rows:auto}
+/* Maskot Leaderboard tetap di kiri bawah, tetapi kartu poin di atasnya agar
+   tombol Hadiah Liga tetap terbaca. */
+.dk-ref .lb-mascot-img{z-index:1}
+.dk-ref .lb-left{position:relative;z-index:2}
+/* Latihan: bar tab mapel tidak boleh menembus panel statistik di kanan. */
+.dk-ref .train .tabs{min-width:0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.dk-ref .train .tabs::-webkit-scrollbar{display:none}
+.dk-ref .train .tab{flex:0 0 auto;white-space:nowrap}
+/* Beranda mobile: desain hanya mendefinisikan grid 3 kolom untuk desktop,
+   sehingga di layar kecil susunannya bertumpuk dan terpotong. Susun ulang
+   menjadi satu kolom (target, menu, wallet/misi, promo) dan biarkan bergulir. */
+@media (max-width:1023px){
+  .dk-ref .content.home{grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"hero" "target" "menu" "side" "promo";
+    grid-template-rows:auto;align-content:start;overflow-y:auto}
+  /* Aturan global mobile mengosongkan min-height hero; Beranda perlu ruang
+     untuk sapaan + judul + subjudul. */
+  .dk-ref .content.home .hero{min-height:clamp(190px,50vw,268px)}
+  .dk-ref .content.home .mascot{height:clamp(136px,42vw,210px);max-width:none}
+}
+/* Latihan: panel adalah item grid; beri min-width 0 agar bar tab yang
+   digulir tidak memaksa panel lebih lebar dari layar. */
+.dk-ref .pr-main,.dk-ref .pr-panel,.dk-ref .mode-grid{min-width:0}
+/* Lapisan drawer desain. Jangan pakai `.dk-drawer-layer` lama: lapisan itu
+   pointer-events:none sampai diberi data-open, sehingga isi drawer tidak bisa diklik. */
+.dr-layer{position:fixed;inset:0;z-index:60;pointer-events:none}
+.dk-ref.drawer-open .dr-layer{pointer-events:auto}
+/* Background global dari Admin CMS untuk latar dunia aplikasi. Ilustrasi
+   bawaan tetap dipakai ketika admin belum memilih gambar. */
+.dk-ref .stage[data-global-background='true']::before{content:"";position:absolute;inset:0;z-index:0;background:var(--global-bg-mobile,var(--global-bg-desktop)) center/cover no-repeat}
+.dk-ref .stage[data-global-background='true'] .scene{display:none}
+.dk-ref .stage[data-global-background='true']::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0) 45%)}
+@media (min-width:1024px){
+  .dk-ref .stage[data-global-background='true']::before{background-image:var(--global-bg-desktop,var(--global-bg-mobile))}
+}

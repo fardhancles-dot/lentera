@@ -29,18 +29,18 @@ jobs:
 
       - name: Build frontend for GitHub Pages
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
+          # Frontend hanya butuh alamat API. Kredensial database tetap di backend.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
         run: npm run build:pages
 
       - uses: actions/configure-pages@v5
         with:
-          # Enables Pages on first run when the repository does not have it yet.
+          # Mengaktifkan Pages saat pertama kali dijalankan bila belum ada.
           enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: frontend/dist
 
   deploy:
     needs: build

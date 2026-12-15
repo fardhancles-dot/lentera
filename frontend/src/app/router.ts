@@ -141,7 +141,28 @@ const routes: RouteDefinition[] = [
   {
     pattern: '/leaderboard',
     access: 'onboarded',
+    load: () => import('../pages/leaderboard-rank.page'),
+  },
+  {
+    // Papan XP lama tetap tersedia; konsepnya tidak dilebur ke Leaderboard Rank.
+    pattern: '/leaderboard/xp',
+    access: 'onboarded',
     load: () => import('../pages/leaderboard.page'),
+  },
+  {
+    pattern: '/with-friends',
+    access: 'onboarded',
+    load: () => import('../pages/with-friends.page'),
+  },
+  {
+    pattern: '/ranked',
+    access: 'onboarded',
+    load: () => import('../pages/ranked.page'),
+  },
+  {
+    pattern: '/multiplayer',
+    access: 'onboarded',
+    load: () => import('../pages/multiplayer.page'),
   },
   {
     pattern: '/notifications',

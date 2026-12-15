@@ -1,181 +1,182 @@
 import type { PageModule } from '../app/router';
-import { icon, iconName } from '../components/icons';
+import { art, icon } from '../components/designArt';
+import { Mascot } from '../components/designMascot';
 import { showToast } from '../components/toast';
-import { pageHeader, renderAppLayout } from '../layouts/appLayout';
+import { renderAppLayout } from '../layouts/appLayout';
 import { notificationIndicatorsStore } from '../stores/notificationIndicators.store';
 import { rewardsStore } from '../stores/rewards.store';
 import { sessionStore } from '../stores/session.store';
-import type { Achievement, Quest } from '../types/rewards';
+import type { AchievementBoard, Quest } from '../types/rewards';
 import { el, formatNumber } from '../utils/dom';
 
-const meta = { title: 'Misi & Pencapaian' };
+const meta = { title: 'Misi & Event' };
 
-const METRIC_LABELS: Record<string, string> = {
-  xp: 'XP',
-  lesson: 'lesson',
-  practice: 'latihan',
-  streak: 'hari Streak',
-  level: 'level',
+/** Tab persis seperti halaman Misi di folder desain. */
+const TABS = [
+  {
+    label: 'Semua Misi',
+    icon: 'flag',
+    title: 'Semua Misi',
+    note: 'Misi harian dan mingguan yang sedang berjalan.',
+  },
+  {
+    label: 'Misi Harian',
+    icon: 'cal',
+    title: 'Misi Harian',
+    note: 'Selesaikan misi harian untuk mendapatkan poin tambahan!',
+  },
+  {
+    label: 'Misi Mingguan',
+    icon: 'cal',
+    title: 'Misi Mingguan',
+    note: 'Selesaikan misi mingguan untuk hadiah yang lebih besar!',
+  },
+  {
+    label: 'Event Spesial',
+    icon: 'star',
+    title: 'Event Spesial',
+    note: 'Belum ada event yang berjalan saat ini.',
+  },
+];
+
+const THUMB_ART: Record<string, string> = {
+  lesson: 'bookblue',
+  practice: 'target2',
+  xp: 'okbadge',
 };
 
-function metricLabel(metric: string): string {
-  return METRIC_LABELS[metric] ?? metric;
+const THUMB_COLOR: Record<string, [string, string]> = {
+  lesson: ['#e3f2ff', '#bfe0ff'],
+  practice: ['#efe4ff', '#d9c4ff'],
+  xp: ['#dff8cc', '#b7ecb0'],
+};
+
+const ACHIEVEMENT_ART = ['medal1', 'hexbook', 'hexgreen', 'hexcal', 'crown'];
+
+function remainingLabel(iso: string): string {
+  const end = new Date(iso).getTime();
+  if (!Number.isFinite(end)) return '—';
+  const diff = end - Date.now();
+  if (diff <= 0) return 'Berakhir';
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  if (days > 0) return `${days} hari`;
+  if (hours > 0) return `${hours}j ${minutes}m`;
+  return `${minutes}m`;
 }
 
-function cadenceLabel(cadence: Quest['cadence']): string {
-  return cadence === 'weekly' ? 'Mingguan' : 'Harian';
+function metricLabel(metric: Quest['metric']): string {
+  if (metric === 'lesson') return 'lesson';
+  if (metric === 'practice') return 'latihan';
+  return 'XP';
 }
 
-function questRewardLabel(quest: Quest, withPlus = false): string {
-  const parts: string[] = [];
-  const prefix = withPlus ? '+' : '';
-  if (quest.rewardCoins > 0 || quest.rewardDiamonds === 0) {
-    parts.push(`${prefix}${formatNumber(quest.rewardCoins)} Koin`);
-  }
-  if (quest.rewardDiamonds > 0) {
-    parts.push(`${prefix}${formatNumber(quest.rewardDiamonds)} Diamond`);
-  }
-  return parts.join(' + ');
-}
-
-function progressBar(progress: number, target: number, label: string): HTMLElement {
-  const percent = target > 0 ? Math.min(100, Math.round((progress / target) * 100)) : 0;
-  const fill = el('span', { class: 'progress__bar' });
-  fill.style.width = `${percent}%`;
-
-  return el(
-    'div',
-    {
-      class: 'progress',
-      attrs: {
-        role: 'progressbar',
-        'aria-label': label,
-        'aria-valuemin': '0',
-        'aria-valuemax': String(target),
-        'aria-valuenow': String(Math.min(progress, target)),
-      },
-    },
-    [fill],
-  );
-}
-
-function questCard(quest: Quest, onClaim: (quest: Quest) => Promise<void>): HTMLElement {
+function questCard(
+  quest: Quest,
+  onClaim: (quest: Quest) => Promise<void>,
+  onWork: () => void,
+): HTMLElement {
+  const artKey = THUMB_ART[quest.metric] ?? 'okbadge';
+  const colors = THUMB_COLOR[quest.metric] ?? ['#dff8cc', '#b7ecb0'];
   const claimed = Boolean(quest.claimedAt);
-  const claim = el('button', { class: 'btn btn--block', attrs: { type: 'button' } }, [
-    icon('gift', 18),
-    claimed
-      ? 'Hadiah sudah diterima'
-      : quest.canClaim
-        ? `Klaim ${questRewardLabel(quest, true)}`
-        : 'Belum selesai',
-  ]);
-  claim.disabled = claimed || !quest.canClaim;
+  const percent =
+    quest.target > 0 ? Math.min(100, Math.round((quest.progress / quest.target) * 100)) : 0;
 
-  claim.addEventListener('click', () => {
-    if (claim.disabled) return;
-    claim.disabled = true;
-    claim.replaceChildren(el('span', { class: 'btn__spinner' }), 'Mengklaim…');
+  const thumb = el('span', { class: 'thumb' });
+  thumb.style.setProperty('--t1', colors[0]);
+  thumb.style.setProperty('--t2', colors[1]);
+  thumb.innerHTML = art[artKey] ?? '';
+
+  const bar = el('i', { class: 'bar' });
+  const fill = el('u');
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+
+  const text = el('div', { class: 'it-tx' }, [
+    el('b', { text: quest.title }),
+    el('small', {
+      text: `${formatNumber(Math.min(quest.progress, quest.target))} / ${formatNumber(quest.target)} ${metricLabel(quest.metric)}`,
+    }),
+    bar,
+  ]);
+
+  const price = el('span', { class: 'price' });
+  price.innerHTML =
+    quest.rewardCoins > 0 || quest.rewardDiamonds === 0
+      ? `${art.coin ?? ''}+${formatNumber(quest.rewardCoins)}`
+      : `${art.diamond ?? ''}+${formatNumber(quest.rewardDiamonds)}`;
+
+  const label = claimed ? 'Selesai' : quest.canClaim ? 'Klaim' : 'Kerjakan';
+  const action = el('button', { class: 'btn', attrs: { type: 'button' } });
+  action.innerHTML = label;
+  action.append(el('span', { html: icon('arrow') }));
+  action.disabled = claimed;
+
+  action.addEventListener('click', () => {
+    if (action.disabled) return;
+    if (!quest.canClaim) {
+      onWork();
+      return;
+    }
+    action.disabled = true;
+    action.textContent = 'Mengklaim…';
     void onClaim(quest).catch(() => {
-      claim.disabled = false;
-      claim.replaceChildren(icon('gift', 18), 'Klaim hadiah');
+      action.disabled = false;
+      action.innerHTML = label;
+      action.append(el('span', { html: icon('arrow') }));
     });
   });
 
-  return el('article', { class: 'card reward-card' }, [
-    el('div', { class: 'reward-card__top' }, [
-      el('span', { class: 'reward-card__icon' }, [icon(iconName(quest.icon), 22)]),
-      el('span', {
-        class: `badge ${quest.cadence === 'weekly' ? 'badge--blue' : 'badge--warm'}`,
-        text: cadenceLabel(quest.cadence),
-      }),
-    ]),
-    el('h3', { class: 'reward-card__title', text: quest.title }),
-    el('p', { class: 'reward-card__body', text: quest.description }),
-    el('div', { class: 'reward-card__meta' }, [
-      el('span', {
-        text: `${formatNumber(Math.min(quest.progress, quest.target))} / ${formatNumber(quest.target)} ${metricLabel(quest.metric)}`,
-      }),
-      el('span', { text: questRewardLabel(quest) }),
-    ]),
-    progressBar(quest.progress, quest.target, `Progres ${quest.title}`),
-    claimed
-      ? el('p', { class: 'reward-card__status', text: 'Hadiah sudah masuk ke wallet.' })
-      : null,
-    claim,
-  ]);
-}
-
-function achievementCard(achievement: Achievement): HTMLElement {
-  const unlocked = Boolean(achievement.unlockedAt);
-  const percent =
-    achievement.target > 0
-      ? Math.min(100, Math.round((achievement.progress / achievement.target) * 100))
-      : 0;
-  const fill = el('span', { class: 'progress__bar' });
-  fill.style.width = `${percent}%`;
-
   return el(
     'article',
-    { class: `card achievement-card${unlocked ? ' achievement-card--unlocked' : ''}` },
-    [
-      el('div', { class: 'achievement-card__top' }, [
-        el('span', { class: 'achievement-card__icon' }, [
-          icon(iconName(achievement.icon, 'trophy'), 22),
-        ]),
-        el('span', {
-          class: `badge ${unlocked ? '' : 'badge--muted'}`,
-          text: unlocked ? 'Terbuka' : 'Terkunci',
-        }),
-      ]),
-      el('h3', { class: 'achievement-card__title', text: achievement.title }),
-      el('p', { class: 'achievement-card__body', text: achievement.description }),
-      el('div', { class: 'achievement-card__meta' }, [
-        el('span', {
-          text: `${formatNumber(achievement.progress)} / ${formatNumber(achievement.target)} ${metricLabel(achievement.metric)}`,
-        }),
-        el('span', { text: `${percent}%` }),
-      ]),
-      el(
-        'div',
-        {
-          class: 'progress',
-          attrs: {
-            role: 'progressbar',
-            'aria-label': `Progres ${achievement.title}`,
-            'aria-valuemin': '0',
-            'aria-valuemax': '100',
-            'aria-valuenow': String(percent),
-          },
-        },
-        [fill],
-      ),
-    ],
+    {
+      class: 'item ms',
+      attrs: {
+        'aria-label': `${quest.title}. Progres ${Math.min(quest.progress, quest.target)} dari ${quest.target} ${metricLabel(quest.metric)}. Hadiah ${formatNumber(quest.rewardCoins)} Koin.`,
+      },
+    },
+    [thumb, text, el('div', { class: 'it-buy' }, [price, action])],
   );
 }
 
-function errorCard(message: string, retry: () => void): HTMLElement {
-  const button = el('button', { class: 'btn btn--secondary btn--sm', attrs: { type: 'button' } }, [
-    icon('refresh', 16),
-    'Coba lagi',
-  ]);
-  button.addEventListener('click', retry);
+/** Blok Prestasi memakai komponen yang sama dengan kartu Prestasi di Profil. */
+function achievementsBlock(board: AchievementBoard): HTMLElement {
+  const title = el('h3');
+  title.innerHTML = `${art.star ?? ''}<span>Prestasi</span>`;
 
-  return el('div', { class: 'card empty-state' }, [
-    el('span', { class: 'empty-state__art' }, [icon('alert', 34)]),
-    el('h2', { class: 'empty-state__title', text: 'Misi gagal dimuat' }),
-    el('p', { class: 'empty-state__body', text: message }),
-    button,
-  ]);
+  const counter = el('span', {
+    class: 'pf-all',
+    text: `${formatNumber(board.unlockedCount)} / ${formatNumber(board.total)} terbuka`,
+  });
+
+  const badges = el('div', { class: 'pf-badges' });
+
+  if (board.achievements.length === 0) {
+    const empty = el('div', { class: 'pf-b' });
+    empty.innerHTML = art.medal1 ?? '';
+    empty.append(el('b', { text: 'Belum ada prestasi' }));
+    badges.append(empty);
+  } else {
+    badges.append(
+      ...board.achievements.map((achievement, index) => {
+        const badge = el('div', {
+          class: 'pf-b',
+          attrs: {
+            title: `${achievement.description} (${formatNumber(achievement.progress)} / ${formatNumber(achievement.target)})`,
+          },
+        });
+        badge.innerHTML = art[ACHIEVEMENT_ART[index % ACHIEVEMENT_ART.length]!] ?? '';
+        badge.append(el('b', { text: achievement.title }));
+        return badge;
+      }),
+    );
+  }
+
+  return el('section', { class: 'pf-ach ms-ach' }, [el('header', {}, [title, counter]), badges]);
 }
 
-function loading(message: string): HTMLElement {
-  return el('div', { class: 'loading-screen' }, [
-    el('span', { class: 'spinner' }),
-    el('p', { text: message }),
-  ]);
-}
-
-export function render(ctx: Parameters<PageModule['render']>[0]): void {
+function render(ctx: Parameters<PageModule['render']>[0]): void {
   const user = sessionStore.getState().user;
   if (!user) return;
 
@@ -184,44 +185,82 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     disposed = true;
   });
 
-  const questsSlot = el('div', {});
-  const achievementsSlot = el('div', {});
-  const content = el('div', {}, [
-    pageHeader({
-      eyebrow: 'Misi & pencapaian',
-      title: 'Misi',
-      subtitle:
-        'Misi harian dan mingguan dihitung dari XP yang ditulis server. Pencapaian terbuka otomatis saat targetmu tercapai.',
-    }),
-    el('div', { class: 'banner banner--info' }, [
-      icon('shield', 18),
-      el('div', {}, [
-        el('p', { class: 'banner__title', text: 'Hadiah tidak bisa dikirim dari browser' }),
-        el('p', {
-          class: 'banner__body',
-          text: 'Server menghitung ulang progres dan nominal hadiah setiap kali kamu mengklaim misi.',
-        }),
-      ]),
+  let activeTab = 0;
+
+  /* ---------- Hero ---------- */
+  const hello = el('span', { class: 'hello ic' });
+  hello.innerHTML = `${icon('flag')}Misi`;
+
+  const sub = el('p', { class: 'sub' });
+  sub.innerHTML = 'Selesaikan misi, kumpulkan poin,<br>dan dapatkan hadiah menarik!';
+
+  const mascotWrap = el('span', { html: Mascot('flag') });
+
+  const hero = el('section', { class: 'hero ms-hero' }, [
+    hello,
+    el('h1', { class: 'name', text: 'Misi & Event' }),
+    sub,
+    mascotWrap.firstElementChild ?? el('span'),
+  ]);
+
+  /* ---------- Tab + panel ---------- */
+  const tabs = el('nav', { class: 'tabs', attrs: { 'aria-label': 'Kategori misi' } });
+  const panel = el('section', { class: 'ms-panel', attrs: { id: 'ms-panel' } });
+
+  const tabButtons = TABS.map((tab, index) => {
+    const button = el('button', { class: 'tab', attrs: { type: 'button' } });
+    button.innerHTML = `${icon(tab.icon, index ? 'ico' : 'ico fill')}${tab.label}`;
+    button.addEventListener('click', () => {
+      if (activeTab === index) return;
+      activeTab = index;
+      paintTabs();
+      paintPanel();
+    });
+    return { index, button };
+  });
+
+  const paintTabs = (): void => {
+    for (const { index, button } of tabButtons) {
+      const on = index === activeTab;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    }
+  };
+
+  /* ---------- Banner event ---------- */
+  const eventTitle = el('b');
+  eventTitle.innerHTML = `${icon('star')}Event Spesial: Jelajah Dunia Pengetahuan`;
+
+  const eventPanel = el('section', { class: 'ms-event' }, [
+    el('span', { html: art.island ?? '' }),
+    el('div', { class: 'ev' }, [
+      eventTitle,
+      el('p', {
+        html: 'Ikuti event spesial dan selesaikan tantangannya<br>untuk mendapatkan hadiah eksklusif!',
+      }),
     ]),
-    el('section', { class: 'rewards-section' }, [
-      el('div', { class: 'rewards-section__head' }, [
-        el('h2', { class: 'rewards-section__title', text: 'Misi hari ini' }),
-        el('span', { class: 'rewards-section__hint', text: 'Harian dan mingguan' }),
-      ]),
-      questsSlot,
-    ]),
-    el('section', { class: 'rewards-section' }, [
-      el('div', { class: 'rewards-section__head' }, [
-        el('h2', { class: 'rewards-section__title', text: 'Pencapaian' }),
-        el('span', { class: 'rewards-section__hint', text: 'Terbuka otomatis' }),
-      ]),
-      achievementsSlot,
+    el('div', { class: 'ms-exp' }, [
+      el('span', { html: icon('clock') }),
+      el('span', { html: 'Status:<b>Belum tersedia</b>' }),
     ]),
   ]);
 
+  const eventButton = el('button', { class: 'btn', attrs: { type: 'button' } });
+  eventButton.innerHTML = 'Lihat Event';
+  eventButton.append(el('span', { html: icon('arrow') }));
+  eventButton.addEventListener('click', () => {
+    activeTab = 3;
+    paintTabs();
+    paintPanel();
+  });
+  eventPanel.append(eventButton);
+
+  const content = el('section', { class: 'content mission' }, [hero, tabs, panel, eventPanel]);
+
   renderAppLayout(ctx, { active: 'quests', title: 'Misi', content });
 
-  const claimQuest = async (quest: Quest) => {
+  /* ---------- Data misi nyata ---------- */
+  const claim = async (quest: Quest): Promise<void> => {
     try {
       const result = await rewardsStore.claimQuest(quest.id);
       if (disposed) return;
@@ -230,9 +269,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
       } else {
         const parts = [
           result.coinsAwarded > 0 ? `+${formatNumber(result.coinsAwarded)} Koin` : '',
-          result.diamondsAwarded > 0
-            ? `+${formatNumber(result.diamondsAwarded)} Diamond`
-            : '',
+          result.diamondsAwarded > 0 ? `+${formatNumber(result.diamondsAwarded)} Diamond` : '',
         ].filter(Boolean);
         showToast(`Hadiah diterima: ${parts.join(' dan ')}.`, 'success');
       }
@@ -245,90 +282,85 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     }
   };
 
-  const paintQuests = () => {
+  const paintPanel = (): void => {
     const state = rewardsStore.getState();
-    questsSlot.replaceChildren();
+    const tab = TABS[activeTab]!;
+
+    panel.replaceChildren();
+
+    const head = el('header', {});
+    const headIcon = el('span', { class: 'ms-ic' });
+    headIcon.innerHTML = icon(tab.icon);
+    head.append(headIcon, el('div', {}, [el('h3', { text: tab.title }), el('small', { text: tab.note })]));
+
+    const quests = state.quests?.quests ?? [];
+    const visible =
+      activeTab === 1
+        ? quests.filter((quest) => quest.cadence === 'daily')
+        : activeTab === 2
+          ? quests.filter((quest) => quest.cadence === 'weekly')
+          : activeTab === 3
+            ? []
+            : quests;
+
+    if (activeTab !== 3 && visible.length > 0) {
+      const end = visible
+        .map((quest) => quest.periodEnd)
+        .filter(Boolean)
+        .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+      const left = el('div', { class: 'ms-left' });
+      left.innerHTML = `${icon('clock')}<em>Berakhir dalam:</em><i class="badge">${end ? remainingLabel(end) : '—'}</i>`;
+      head.append(left);
+    }
+
+    panel.append(head);
+
+    const grid = el('div', { class: 'ms-grid' });
 
     if (state.questsStatus === 'error') {
-      questsSlot.append(errorCard(state.questsError ?? 'Misi gagal dimuat.', load));
-      return;
-    }
-
-    if (!state.quests) {
-      questsSlot.append(loading('Memuat misi…'));
-      return;
-    }
-
-    const daily = state.quests.quests.filter((quest) => quest.cadence === 'daily');
-    const weekly = state.quests.quests.filter((quest) => quest.cadence === 'weekly');
-
-    const group = (title: string, quests: Quest[]) =>
-      el('div', { class: 'rewards-group' }, [
-        el('h3', { class: 'rewards-group__title', text: title }),
-        el(
-          'div',
-          { class: 'reward-grid' },
-          quests.map((quest) => questCard(quest, claimQuest)),
-        ),
-      ]);
-
-    questsSlot.append(
-      group('Harian', daily),
-      group('Mingguan', weekly),
-      el('p', {
-        class: 'rewards-reset-note',
-        text: 'Misi harian disegarkan setiap hari; misi mingguan dimulai setiap Senin di zona waktu akunmu.',
-      }),
-    );
-  };
-
-  const paintAchievements = () => {
-    const state = rewardsStore.getState();
-    achievementsSlot.replaceChildren();
-
-    if (state.achievementsStatus === 'error') {
-      achievementsSlot.append(
-        errorCard(state.achievementsError ?? 'Pencapaian gagal dimuat.', load),
+      grid.append(
+        el('p', {
+          class: 'empty',
+          text: `${state.questsError ?? 'Misi gagal dimuat.'} Tekan untuk coba lagi.`,
+        }),
       );
-      return;
+      grid.firstElementChild?.addEventListener('click', () => void load());
+    } else if (!state.quests) {
+      grid.append(el('p', { class: 'empty', text: 'Memuat misi…' }));
+    } else if (activeTab === 3) {
+      grid.append(
+        el('p', {
+          class: 'empty',
+          text: 'Belum ada event yang berjalan. Sistem event belum tersedia, jadi tidak ada tantangan atau hadiah yang ditampilkan di sini.',
+        }),
+      );
+    } else if (visible.length === 0) {
+      grid.append(el('p', { class: 'empty', text: 'Belum ada misi di kategori ini.' }));
+    } else {
+      grid.append(
+        ...visible.map((quest) => questCard(quest, claim, () => ctx.navigate('/learn'))),
+      );
     }
 
-    if (!state.achievements) {
-      achievementsSlot.append(loading('Memuat pencapaian…'));
-      return;
-    }
+    panel.append(grid);
 
-    achievementsSlot.append(
-      el('div', { class: 'achievement-summary' }, [
-        icon('trophy', 18),
-        `${formatNumber(state.achievements.unlockedCount)} dari ${formatNumber(state.achievements.total)} pencapaian terbuka`,
-      ]),
-      el(
-        'div',
-        { class: 'achievement-grid' },
-        state.achievements.achievements.map(achievementCard),
-      ),
-    );
+    if (state.achievements) panel.append(achievementsBlock(state.achievements));
   };
 
-  const load = async () => {
-    questsSlot.replaceChildren(loading('Memuat misi…'));
-    achievementsSlot.replaceChildren(loading('Memuat pencapaian…'));
-    await Promise.all([
-      rewardsStore.loadQuests(true),
-      rewardsStore.loadAchievements(true),
-    ]);
+  const load = async (): Promise<void> => {
+    panel.replaceChildren(el('p', { class: 'empty', text: 'Memuat misi…' }));
+    await Promise.all([rewardsStore.loadQuests(true), rewardsStore.loadAchievements(true)]);
     if (disposed) return;
     if (rewardsStore.getState().achievementsStatus === 'ready') {
       void notificationIndicatorsStore.markAchievementsSeen();
     }
-    paintQuests();
-    paintAchievements();
+    paintPanel();
   };
 
-  paintQuests();
-  paintAchievements();
+  tabs.replaceChildren(...tabButtons.map(({ button }) => button));
+  paintTabs();
+  paintPanel();
   void load();
 }
 
-export { meta };
+export { meta, render };

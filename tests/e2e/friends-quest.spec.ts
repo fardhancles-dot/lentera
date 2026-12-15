@@ -78,19 +78,18 @@ async function cleanupTestQuests(): Promise<void> {
 }
 
 async function accessToken(page: Page): Promise<string> {
+  // Token disimpan frontend setelah login lewat API (lihat services/api/tokenStore).
   const token = await page.evaluate(() => {
-    for (const [key, value] of Object.entries(localStorage)) {
-      if (!key.includes('-auth-token')) continue;
-      try {
-        const parsed = JSON.parse(value) as { access_token?: string };
-        if (parsed.access_token) return parsed.access_token;
-      } catch {
-        // Bukan sesi Supabase; lanjut.
-      }
+    const raw = localStorage.getItem('lentera.auth.v1');
+    if (!raw) return '';
+    try {
+      const parsed = JSON.parse(raw) as { access_token?: string };
+      return parsed.access_token ?? '';
+    } catch {
+      return '';
     }
-    return '';
   });
-  expect(token, 'sesi Supabase tersedia di browser').not.toBe('');
+  expect(token, 'sesi API tersedia di browser').not.toBe('');
   return token;
 }
 
@@ -137,28 +136,12 @@ async function coins(page: Page, token: string): Promise<number> {
 }
 
 /** English → Indonesian pairs used by match madness in the seeded curriculum. */
-const MEANINGS = new Map([
-  ['apple', 'apel'],
-  ['book', 'buku'],
-  ['house', 'rumah'],
-  ['water', 'air'],
-  ['pencil', 'pensil'],
-  ['teacher', 'guru'],
-  ['classroom', 'ruang kelas'],
-  ['homework', 'pekerjaan rumah'],
-  ['library', 'perpustakaan'],
-  ['chair', 'kursi'],
-  ['read', 'membaca'],
-  ['write', 'menulis'],
-  ['listen', 'mendengarkan'],
-  ['speak', 'berbicara'],
-  ['study', 'belajar'],
-]);
-
 type PracticeQuestion = {
   id: string;
   leftItems: { id: string; label: string }[];
   rightItems: { id: string; label: string }[];
+  /** Pasangan benar dari server; tidak perlu kamus kosakata di tes. */
+  pairs?: { leftId: string; rightId: string }[];
 };
 
 /** Menyelesaikan satu sesi match madness dengan jawaban benar lewat RPC server. */
@@ -181,11 +164,8 @@ async function completeMatchMadness(page: Page, token: string): Promise<number> 
   expect(start.data?.sessionId).toBeTruthy();
 
   for (const question of start.data!.questions) {
-    const matches = question.leftItems.map((left) => {
-      const right = question.rightItems.find((item) => item.label === MEANINGS.get(left.label));
-      expect(right, `pasangan untuk "${left.label}"`).toBeTruthy();
-      return { leftId: left.id, rightId: right!.id };
-    });
+    const matches = question.pairs ?? [];
+    expect(matches.length, `pasangan soal ${question.id}`).toBeGreaterThan(0);
     const answer = await rpc<{ isCorrect: boolean }>(page, token, 'submit_practice_answer', {
       p_session_id: start.data!.sessionId,
       p_question_id: question.id,

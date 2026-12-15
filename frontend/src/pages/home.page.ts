@@ -1,18 +1,19 @@
 import type { PageModule } from '../app/router';
-import { kikoMarkup } from '../components/brandArt';
-import { icon } from '../components/icons';
+import { art, icon } from '../components/designArt';
+import { Mascot } from '../components/designMascot';
 import { renderAppLayout } from '../layouts/appLayout';
 import { studyService } from '../services/study.service';
+import { playerStore } from '../stores/player.store';
 import { sessionStore } from '../stores/session.store';
-import { el } from '../utils/dom';
+import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Beranda' };
 
 function greetingForHour(hour: number): string {
-  if (hour < 11) return 'Selamat pagi';
-  if (hour < 15) return 'Selamat siang';
-  if (hour < 19) return 'Selamat sore';
-  return 'Selamat malam';
+  if (hour < 11) return 'Selamat Pagi,';
+  if (hour < 15) return 'Selamat Siang,';
+  if (hour < 19) return 'Selamat Sore,';
+  return 'Selamat Malam,';
 }
 
 function formatStudyDuration(totalSeconds: number): string {
@@ -23,136 +24,182 @@ function formatStudyDuration(totalSeconds: number): string {
   return rest > 0 ? `${minutes} menit ${rest} detik` : `${minutes} menit`;
 }
 
+/** Markup tombol besar, sama seperti komponen Home.ts di folder desain. */
+function menuButton(
+  tone: string,
+  artKey: string,
+  labelHtml: string,
+  href: string,
+): HTMLAnchorElement {
+  const link = el('a', { class: `mbtn m-${tone}`, attrs: { href } });
+  link.innerHTML = art[artKey] ?? '';
+  link.append(
+    el('span', { html: labelHtml }),
+    el('i', { class: 'chev', html: icon('chevron') }),
+  );
+  return link;
+}
+
 function render(ctx: Parameters<PageModule['render']>[0]): void {
   const user = sessionStore.getState().user;
   if (!user) return;
 
   const { profile, settings } = user;
   const displayName = profile.display_name || profile.username;
-  const goal = settings.daily_goal_minutes;
 
-  const greetingCard = el('section', { class: 'greeting-card' }, [
-    el('div', { class: 'greeting-card__content' }, [
-      el('span', { class: 'greeting-card__eyebrow' }, [
-        icon('sparkles', 14),
-        'Beranda',
-      ]),
-      el('h1', { text: `${greetingForHour(new Date().getHours())}, ${displayName}!` }),
-      el('p', {
-        text: 'Pilih mata pelajaran, ikuti alur lesson, dan lihat bank soal yang sudah tersimpan di database.',
-      }),
-      el('div', { class: 'greeting-card__actions' }, [
-        el('a', { class: 'btn', attrs: { href: '/learn' } }, [
-          icon('map', 18),
-          'Buka peta belajar',
-        ]),
-        el('a', { class: 'btn btn--secondary', attrs: { href: '/profile' } }, [
-          profile.bio ? 'Lihat profil' : 'Lengkapi profil',
-          icon('arrow-right', 18),
-        ]),
-      ]),
+  /* ---------- Hero ---------- */
+  const hero = el('section', { class: 'hero' });
+  hero.innerHTML = `<span class="hello">${greetingForHour(new Date().getHours())}</span>`;
+  const name = el('h1', { class: 'name', text: `${displayName}!` });
+  const sub = el('p', { class: 'sub' });
+  sub.innerHTML = 'Mulai hari dengan belajar<br>dan raih lebih banyak poin hari ini!';
+  const mascot = el('span', { html: Mascot() });
+  hero.append(name, sub, mascot.firstElementChild ?? el('span'));
+
+  /* ---------- Target harian (data asli) ---------- */
+  const ring = el('div', { class: 'ring' });
+  const ringValue = el('b', { text: '0%' });
+  ring.append(ringValue);
+  ring.style.setProperty('--p', '0');
+  ring.setAttribute('role', 'progressbar');
+  ring.setAttribute('aria-label', 'Progres target harian');
+  ring.setAttribute('aria-valuemin', '0');
+  ring.setAttribute('aria-valuemax', '100');
+  ring.setAttribute('aria-valuenow', '0');
+
+  const targetHead = el('div', { class: 't-head' });
+  targetHead.innerHTML = art.target;
+  targetHead.append(
+    el('div', {}, [
+      el('h3', { text: 'Target Harian' }),
+      el('small', { class: 'd-only', text: `Target ${settings.daily_goal_minutes} menit` }),
     ]),
-    el('div', { class: 'greeting-card__mascot', html: kikoMarkup(200) }),
-  ]);
-
-  const goalPercent = el('div', { class: 'goal-ring__inner', text: '0%' });
-  const goalRing = el(
-    'div',
-    {
-      class: 'goal-ring',
-      attrs: {
-        role: 'progressbar',
-        'aria-label': 'Progres target harian',
-        'aria-valuemin': '0',
-        'aria-valuemax': '100',
-        'aria-valuenow': '0',
-      },
-    },
-    [goalPercent],
   );
-  goalRing.style.setProperty('--pct', '0');
 
-  const goalBadge = el('span', { class: 'badge' }, [`${goal} menit`]);
-  const goalHeadline = el('p', {
-    class: 'goal-card__headline',
-    text: 'Belum ada sesi belajar hari ini',
-  });
-  const goalDetail = el('p', {
-    class: 'small muted goal-card__detail',
-    text: 'Mulai lesson untuk mulai mencatat durasi belajar.',
+  const targetMain = el('p', { class: 't-main' });
+  targetMain.innerHTML = 'Belum ada sesi<br>belajar hari ini';
+  const targetDetail = el('small', {
+    class: 'd-only',
+    text: 'Mulai lesson untuk mencapai durasi belajar!',
   });
 
-  const goalCard = el('section', { class: 'card card--padded goal-card' }, [
-    el('div', { class: 'goal-card__top' }, [
-      el('div', {}, [
-        el('h2', { class: 'card__title', text: 'Target harian' }),
-        el('p', {
-          class: 'card__subtitle',
-          text: 'Dihitung dari durasi belajar yang benar-benar tercatat di database.',
-        }),
-      ]),
-      goalBadge,
-    ]),
-    el('div', { class: 'goal-card__progress' }, [
-      goalRing,
-      el('div', { class: 'goal-card__progress-copy' }, [goalHeadline, goalDetail]),
-    ]),
-    el('div', { class: 'goal-card__footer' }, [
-      el('a', { class: 'small', attrs: { href: '/settings' } }, ['Ubah target harian']),
-    ]),
+  const targetButton = el('a', { class: 'btn', attrs: { href: '/settings' } });
+  targetButton.innerHTML = 'Lihat detail';
+  targetButton.append(el('span', { html: icon('arrow') }));
+
+  const targetCard = el('section', { class: 'card target' }, [
+    targetHead,
+    ring,
+    targetMain,
+    targetDetail,
+    targetButton,
   ]);
 
-  const tipCard = el('section', { class: 'card card--padded', style: { background: 'linear-gradient(150deg,#f4fcef,#e9f9dc)' } }, [
-    el('div', { style: { display: 'flex', gap: '0.75rem', alignItems: 'flex-start' } }, [
-      el('span', { html: kikoMarkup(64), style: { width: '64px', flex: '0 0 auto' } }),
-      el('div', {}, [
-        el('p', { style: { fontWeight: '800' }, text: 'Kiko berkata' }),
-        el('p', {
-          class: 'small',
-          style: { color: '#4e6b45', fontWeight: '600' },
-          text: 'Konsistensi mengalahkan intensitas. Sepuluh menit setiap hari sudah cukup untuk memulai.',
-        }),
-      ]),
-    ]),
+  /* ---------- Empat tombol utama ---------- */
+  const menu = el('section', { class: 'menu' }, [
+    menuButton('green', 'map', 'Buka Peta<br>Belajar', '/learn'),
+    menuButton('gold', 'trophy', 'Ranked', '/ranked'),
+    menuButton('violet', 'swords', 'Multiplayer', '/multiplayer'),
+    menuButton('blue', 'friends', 'With Friends', '/with-friends'),
   ]);
 
-  const content = el('div', {}, [
-    greetingCard,
-    el('div', { class: 'home-stack' }, [goalCard, tipCard]),
+  /* ---------- Wallet (saldo asli) ---------- */
+  const coinValue = el('b', { text: '—' });
+  const walletHead = el('div', { class: 'c-head' });
+  walletHead.innerHTML = art.wallet;
+  walletHead.append(el('h3', { text: 'Wallet' }));
+
+  const walletCoins = el('p', { class: 'coins' }, [coinValue, ' Koin']);
+  const walletCard = el('section', { class: 'card wallet' }, [
+    walletHead,
+    walletCoins,
+    el('a', { class: 'btn btn--line', attrs: { href: '/diamond' }, text: 'Top Up +' }),
+  ]);
+
+  /* ---------- Misi ---------- */
+  const missionHead = el('div', { class: 'c-head' });
+  missionHead.innerHTML = art.flag;
+  missionHead.append(el('h3', { text: 'Misi' }));
+
+  const missionButton = el('a', { class: 'btn', attrs: { href: '/quests' } });
+  missionButton.innerHTML = 'Lihat misi';
+  missionButton.append(el('span', { html: icon('arrow') }));
+
+  const giftRight = el('span', { class: 'gift-r' });
+  giftRight.innerHTML = art.gift;
+
+  const missionCard = el('section', { class: 'card mission' }, [
+    missionHead,
+    el('p', {}, ['Selesaikan misi', el('br'), 'untuk dapat hadiah!']),
+    missionButton,
+    giftRight,
+  ]);
+
+  /* ---------- Banner ---------- */
+  const promoGift = el('span', { class: 'gift-l' });
+  promoGift.innerHTML = art.gift.replace('<svg', '<svg style="--g1:#4cc968;--g2:#7be08e"');
+
+  const promoButton = el('a', { class: 'btn', attrs: { href: '/quests' } });
+  promoButton.innerHTML = 'Main sekarang';
+  promoButton.append(el('span', { html: icon('arrow') }));
+
+  const promo = el('section', { class: 'promo' }, [
+    promoGift,
+    el('div', {}, [
+      el('h3', { text: 'Ayo main lebih seru!' }),
+      el('p', { text: 'Selesaikan misi dan kumpulkan hadiah menarik!' }),
+    ]),
+    promoButton,
+  ]);
+
+  const content = el('section', { class: 'content home' }, [
+    hero,
+    targetCard,
+    menu,
+    el('div', { class: 'side' }, [walletCard, missionCard]),
+    promo,
   ]);
 
   renderAppLayout(ctx, { active: 'home', title: 'Beranda', content });
 
+  /* Wallet: satu sumber data (playerStore → Supabase). */
+  const paintCoins = () => {
+    const state = playerStore.getState();
+    coinValue.textContent = state.data ? formatNumber(state.data.coins) : '—';
+  };
+  paintCoins();
+  ctx.onCleanup(playerStore.subscribe(paintCoins));
+
+  /* Target harian: durasi yang benar-benar tercatat. */
   void studyService
     .loadDailyGoal()
     .then((progress) => {
-      if (!goalCard.isConnected) return;
+      if (!targetCard.isConnected) return;
 
-      goalBadge.textContent = `${progress.goalMinutes} menit`;
-      goalRing.style.setProperty('--pct', String(progress.percent));
-      goalRing.setAttribute('aria-valuenow', String(progress.percent));
-      goalRing.setAttribute(
+      ring.style.setProperty('--p', String(progress.percent));
+      ring.setAttribute('aria-valuenow', String(progress.percent));
+      ring.setAttribute(
         'aria-valuetext',
         `${formatStudyDuration(progress.studiedSeconds)} dari ${progress.goalMinutes} menit`,
       );
-      goalPercent.textContent = `${progress.percent}%`;
+      ringValue.textContent = `${progress.percent}%`;
 
       if (progress.sessionCount === 0) {
-        goalHeadline.textContent = 'Belum ada sesi belajar hari ini';
-        goalDetail.textContent = 'Mulai lesson untuk mulai mencatat durasi belajar.';
+        targetMain.innerHTML = 'Belum ada sesi<br>belajar hari ini';
+        targetDetail.textContent = `Target ${progress.goalMinutes} menit. Mulai lesson untuk mencatat durasi belajarmu.`;
         return;
       }
 
-      goalHeadline.textContent = `${formatStudyDuration(progress.studiedSeconds)} dari ${progress.goalMinutes} menit`;
-      goalDetail.textContent =
+      targetMain.textContent = `${formatStudyDuration(progress.studiedSeconds)} dari ${progress.goalMinutes} menit`;
+      targetDetail.textContent =
         progress.percent >= 100
           ? 'Target hari ini sudah tercapai. Kerja bagus!'
-          : `${progress.sessionCount} sesi belajar hari ini · sisa ${formatStudyDuration(progress.remainingSeconds)}`;
+          : `${progress.sessionCount} sesi hari ini · sisa ${formatStudyDuration(progress.remainingSeconds)}`;
     })
     .catch((error) => {
-      if (!goalCard.isConnected) return;
+      if (!targetCard.isConnected) return;
       console.error('[home] failed to load daily goal', error);
-      goalDetail.textContent = 'Progres belajar hari ini belum bisa dimuat. Coba muat ulang halaman.';
+      targetDetail.textContent = 'Progres belajar hari ini belum bisa dimuat. Coba muat ulang.';
     });
 }
 

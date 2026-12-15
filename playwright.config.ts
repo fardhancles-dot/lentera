@@ -1,9 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Stage 6 browser checks. Credentials come from the environment
- * (`node --env-file=.env`), never from committed files; tests that need a
- * signed-in account skip themselves when E2E_EMAIL/E2E_PASSWORD are absent.
+ * Browser checks for the separated stack. `dev:all` menjalankan backend API dan
+ * frontend dev server sebagai dua proses terpisah. Kredensial Supabase dibaca
+ * backend dari `.env`; test berakun melewati dirinya sendiri bila E2E_EMAIL /
+ * E2E_PASSWORD tidak tersedia.
  */
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -20,9 +21,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run dev -- --port 4173 --strictPort',
+    command: 'node scripts/dev-all.mjs',
     url: 'http://localhost:4173',
     reuseExistingServer: true,
     timeout: 120_000,
+    env: {
+      WEB_PORT: '4173',
+      API_PORT: '3101',
+      VITE_API_BASE_URL: 'http://localhost:3101/api/v1',
+    },
   },
 });

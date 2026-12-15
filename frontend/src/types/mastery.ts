@@ -16,6 +16,8 @@ export interface CourseMastery {
   due: number;
   accuracy: number;
   masteryPercent: number;
+  practiceSessions: number;
+  averageScore: number;
 }
 
 export interface MasteryBoard {

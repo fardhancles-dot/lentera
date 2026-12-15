@@ -9,6 +9,11 @@ import './styles/practice.css';
 import './styles/social.css';
 import './styles/developer.css';
 import './styles/admin.css';
+// Desain baru: salinan apa adanya dari folder referensi (di-scope ke .dk-ref),
+// lalu tambahan kecil untuk menyambungkannya ke aplikasi.
+import './styles/design-reference.css';
+import './styles/design.css';
+import './styles/design-animations.css';
 
 import { Router } from './app/router';
 import { kikoMarkup, lampMarkup } from './components/brandArt';

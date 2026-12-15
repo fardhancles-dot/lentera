@@ -1,0 +1,25 @@
+{
+  "name": "lentera-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lentera web app — tampilan, navigasi, komponen, dan mini-game. Berkomunikasi hanya lewat API backend.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.2.8",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "5.9.3",
+    "vite": "8.3.6"
+  }
+}

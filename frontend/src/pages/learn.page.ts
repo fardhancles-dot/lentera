@@ -1,66 +1,63 @@
 import type { PageModule } from '../app/router';
-import { icon } from '../components/icons';
-import { subjectIconName } from '../components/subjectIcon';
+import { art, icon } from '../components/designArt';
 import {
   DEFAULT_SUBJECT_CATEGORY,
   SUBJECT_CATEGORIES,
   normalizeSubjectCategory,
   type SubjectCategoryKey,
 } from '../config/subjectCategories';
-import { pageHeader, renderAppLayout } from '../layouts/appLayout';
+import { renderAppLayout } from '../layouts/appLayout';
 import { curriculumService, type SubjectCard } from '../services/curriculum.service';
 import { sessionStore } from '../stores/session.store';
-import { el } from '../utils/dom';
+import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Belajar' };
 
-function subjectCard(subject: SubjectCard): HTMLElement {
-  const isDevelopment = subject.status === 'development';
-  const accent = subject.accent_color || '#58CC02';
+/** Palet tile dari halaman Belajar di folder desain. */
+const TILE_COLORS: [string, string][] = [
+  ['#ffe6b8', '#ffcb85'],
+  ['#dff8cc', '#b7ecb0'],
+  ['#d8f3fb', '#b4e6f6'],
+  ['#ffd9d9', '#ffb4b4'],
+  ['#fff0b8', '#ffdc7a'],
+  ['#e6dcff', '#c9b6fb'],
+];
 
-  // "Dalam pengembangan" no longer blocks opening the map. Whether a level can
-  // actually be played is decided by its own bank, not by the subject label.
-  const root = el('a', {
-    class: 'subject-card',
-    attrs: { href: `/learn/${subject.slug}` },
-  });
+/**
+ * Ikon desain per jenis mapel. Kunci di database memakai nama lain
+ * (calculator/language/...), jadi dipetakan ke ilustrasi desain yang setara.
+ */
+const SUBJECT_ART: Record<string, string> = {
+  book: 'bookgreen',
+  code: 'code',
+  database: 'code',
+  phone: 'clip',
+  calculator: 'calc',
+  language: 'translate',
+  shield: 'shield',
+  globe: 'globe',
+  flag: 'flag',
+  leaf: 'bookgreen',
+};
 
-  root.style.setProperty('--subject-accent', accent);
+function subjectArt(iconKey: string): string {
+  const key = SUBJECT_ART[iconKey] ?? iconKey;
+  return art[key] ?? art.bookgreen ?? art.globe ?? '';
+}
 
-  // An admin-uploaded image wins; otherwise the built-in icon for icon_key is
-  // used, so a subject never shows a broken image.
-  const fallbackIcon = (): SVGElement => icon(subjectIconName(subject.icon_key), 22);
-  const image = subject.icon_url
-    ? el('img', {
-        attrs: {
-          src: subject.icon_url,
-          alt: '',
-          loading: 'lazy',
-          decoding: 'async',
-        },
-      })
-    : null;
-  // A removed or unreachable upload falls back to the built-in icon instead of
-  // leaving an empty box in the list.
-  image?.addEventListener('error', () => image.replaceWith(fallbackIcon()), { once: true });
+function subjectCard(subject: SubjectCard, index: number): HTMLElement {
+  const colors = TILE_COLORS[index % TILE_COLORS.length]!;
+  const root = el('a', { class: 'subj', attrs: { href: `/learn/${subject.slug}` } });
 
-  const iconBox = el('span', { class: 'subject-card__icon' }, [image ?? fallbackIcon()]);
+  const tile = el('span', { class: 'tile' });
+  tile.style.setProperty('--t1', colors[0]);
+  tile.style.setProperty('--t2', colors[1]);
+  tile.innerHTML = subjectArt(subject.icon_key);
 
-  // Only subjects that cannot be played yet get a label; playable subjects
-  // show nothing but their icon and name.
-  const status =
-    isDevelopment || subject.question_count === 0 ? 'Dalam pengembangan' : '';
+  const chevron = el('i', { class: 'chev2' });
+  chevron.innerHTML = icon('chevron');
 
-  root.append(
-    iconBox,
-    el('div', { class: 'subject-card__body' }, [
-      el('h2', { class: 'subject-card__title', text: subject.name }),
-      status
-        ? el('span', { class: 'subject-card__status', text: status })
-        : null,
-    ]),
-  );
-
+  root.append(tile, el('b', { text: subject.name }), chevron);
   return root;
 }
 
@@ -68,49 +65,51 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   const user = sessionStore.getState().user;
   if (!user) return;
 
-  const listSlot = el('div', { class: 'loading-screen' }, [
-    el('span', { class: 'spinner' }),
-    el('p', { text: 'Memuat mata pelajaran…' }),
-  ]);
+  /* ---------- Hero ---------- */
+  const hello = el('span', { class: 'hello ic' });
+  hello.innerHTML = `${icon('book')}Kurikulum`;
 
-  const content = el('div', {}, [
-    pageHeader({
-      eyebrow: 'Kurikulum',
-      title: 'Belajar',
-      subtitle:
-        'Pilih mata pelajaran, naiki level, dan ikuti alur lesson yang tersusun dari bank soal di database.',
-    }),
-    listSlot,
-  ]);
+  const statsCard = el('div', { class: 'stats-card' });
+  const name = el('h1', { class: 'name', text: 'Belajar' });
+  const sub = el('p', { class: 'sub' });
+  sub.innerHTML =
+    'Pilih mata pelajaran, naik level, dan ikuti alur lesson<br>yang tersusun dari bank soal di database.';
+
+  const hero = el('section', { class: 'hero learn-hero' }, [hello, name, sub, statsCard]);
+
+  /* ---------- Tab kategori ---------- */
+  const tabs = el('nav', { class: 'tabs', attrs: { 'aria-label': 'Kategori' } });
+  const subjectsGrid = el('section', { class: 'subjects', attrs: { id: 'subjects' } });
+
+  const content = el('section', { class: 'content learn' }, [hero, tabs, subjectsGrid]);
 
   renderAppLayout(ctx, { active: 'learn', title: 'Belajar', content });
 
+  const showEmpty = (message: string): void => {
+    subjectsGrid.replaceChildren(el('p', { class: 'empty', text: message }));
+  };
+
+  showEmpty('Memuat mata pelajaran…');
+  statsCard.replaceChildren(
+    el('div', {}, [el('b', { text: '—' }), el('span', { text: 'Mapel Aktif' })]),
+    el('div', {}, [el('b', { text: '—' }), el('span', { text: 'Level' })]),
+    el('div', {}, [el('b', { text: '—' }), el('span', { text: 'Soal' })]),
+  );
+
   const load = () => {
-    listSlot.className = 'loading-screen';
-    listSlot.replaceChildren(el('span', { class: 'spinner' }), el('p', { text: 'Memuat mata pelajaran…' }));
+    showEmpty('Memuat mata pelajaran…');
 
     void (async () => {
       try {
         const subjects = await curriculumService.loadCatalog(user.id);
-        if (!listSlot.isConnected) return;
+        if (!subjectsGrid.isConnected) return;
 
         if (subjects.length === 0) {
-          listSlot.className = '';
-          listSlot.replaceChildren(
-            el('div', { class: 'card empty-state' }, [
-              el('span', { class: 'empty-state__art' }, [icon('book', 34)]),
-              el('h2', { class: 'empty-state__title', text: 'Kurikulum belum tersedia' }),
-              el('p', {
-                class: 'empty-state__body',
-                text: 'Migration kurikulum belum dijalankan di database. Jalankan migration lalu muat ulang halaman ini.',
-              }),
-            ]),
-          );
+          tabs.replaceChildren();
+          showEmpty('Belum ada mata pelajaran di database. Jalankan migration kurikulum lalu muat ulang.');
           return;
         }
 
-        // Exactly four fixed categories. Placement is admin-defined; nothing
-        // is grouped by subject name, and a missing value falls back to Umum.
         const counts = new Map<SubjectCategoryKey, number>();
         for (const subject of subjects) {
           const key = normalizeSubjectCategory(subject.learn_category);
@@ -119,100 +118,86 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
 
         let activeCategory: SubjectCategoryKey = DEFAULT_SUBJECT_CATEGORY;
 
-        const tabs = SUBJECT_CATEGORIES.map((category) => {
-          const tab = el(
-            'button',
-            {
-              class: 'learn-category',
+        const categoryButtons: { key: SubjectCategoryKey; button: HTMLButtonElement }[] =
+          SUBJECT_CATEGORIES.map((category) => {
+            const button = el('button', {
+              class: 'tab',
               attrs: {
                 type: 'button',
-                'data-category': category.key,
-                'aria-pressed': 'false',
+                'aria-label': `${category.label}, ${counts.get(category.key) ?? 0} mata pelajaran`,
                 title: category.description,
               },
-            },
-            [
-              el('span', { class: 'learn-category__label', text: category.label }),
-              el('span', {
-                class: 'learn-category__count',
-                text: String(counts.get(category.key) ?? 0),
-              }),
-            ],
-          );
-          tab.addEventListener('click', () => {
-            if (activeCategory === category.key) return;
-            activeCategory = category.key;
-            paint();
+            });
+            button.append(category.label, el('i', { text: String(counts.get(category.key) ?? 0) }));
+            button.addEventListener('click', () => {
+              if (activeCategory === category.key) return;
+              activeCategory = category.key;
+              paint();
+            });
+            return { key: category.key, button };
           });
-          return { category, tab };
-        });
 
-        const gridSlot = el('div', {});
+        const totalQuestions = subjects.reduce(
+          (sum, subject) => sum + subject.question_count,
+          0,
+        );
+
+        statsCard.replaceChildren(
+          el('div', {}, [
+            el('b', { text: String(subjects.length) }),
+            el('span', { text: 'Mapel Aktif' }),
+          ]),
+          el('div', {}, [
+            el('b', { text: formatNumber(totalQuestions) }),
+            el('span', { text: 'Soal' }),
+          ]),
+          el('div', {}, [
+            el(
+              'b',
+              {
+                text: String(
+                  SUBJECT_CATEGORIES.filter((category) => (counts.get(category.key) ?? 0) > 0)
+                    .length,
+                ),
+              },
+            ),
+            el('span', { text: 'Kategori' }),
+          ]),
+        );
 
         const paint = (): void => {
-          for (const { category, tab } of tabs) {
-            const selected = category.key === activeCategory;
-            tab.classList.toggle('is-active', selected);
-            tab.setAttribute('aria-pressed', String(selected));
+          for (const { key, button } of categoryButtons) {
+            const selected = key === activeCategory;
+            button.classList.toggle('on', selected);
+            button.setAttribute('aria-pressed', String(selected));
           }
 
           const visible = subjects.filter(
             (subject) => normalizeSubjectCategory(subject.learn_category) === activeCategory,
           );
+
           if (visible.length === 0) {
-            gridSlot.replaceChildren(
-              el('div', { class: 'card empty-state' }, [
-                el('span', { class: 'empty-state__art' }, [icon('book', 34)]),
-                el('h2', { class: 'empty-state__title', text: 'Belum ada mata pelajaran' }),
-                el('p', {
-                  class: 'empty-state__body',
-                  text: 'Belum ada mata pelajaran dalam kategori ini.',
-                }),
-              ]),
-            );
+            showEmpty('Belum ada mata pelajaran di kategori ini.');
             return;
           }
 
-          gridSlot.replaceChildren(
-            el(
-              'div',
-              { class: 'subject-grid' },
-              visible.map((subject) => subjectCard(subject)),
-            ),
+          subjectsGrid.replaceChildren(
+            ...visible.map((subject, index) => subjectCard(subject, index)),
           );
         };
 
-        listSlot.className = '';
-        listSlot.replaceChildren(
-          el(
-            'div',
-            {
-              class: 'learn-categories',
-              attrs: { role: 'group', 'aria-label': 'Kategori mata pelajaran' },
-            },
-            tabs.map(({ tab }) => tab),
-          ),
-          gridSlot,
-        );
+        tabs.replaceChildren(...categoryButtons.map(({ button }) => button));
         paint();
       } catch (error) {
+        if (!subjectsGrid.isConnected) return;
         console.error('[learn] failed to load subjects', error);
-        if (!listSlot.isConnected) return;
-        listSlot.className = '';
+        tabs.replaceChildren();
+
         const message = error instanceof Error ? error.message : 'Mata pelajaran gagal dimuat.';
-        const retry = el('button', { class: 'btn btn--secondary', attrs: { type: 'button' } }, [
-          icon('refresh', 18),
-          'Coba lagi',
-        ]);
-        retry.addEventListener('click', load);
-        listSlot.replaceChildren(
-          el('div', { class: 'card empty-state' }, [
-            el('span', { class: 'empty-state__art' }, [icon('alert', 34)]),
-            el('h2', { class: 'empty-state__title', text: 'Mata pelajaran gagal dimuat' }),
-            el('p', { class: 'empty-state__body', text: message }),
-            retry,
-          ]),
+        subjectsGrid.replaceChildren(
+          el('p', { class: 'empty', text: `${message} Tekan untuk coba lagi.` }),
         );
+        subjectsGrid.firstElementChild?.addEventListener('click', load);
       }
     })();
   };

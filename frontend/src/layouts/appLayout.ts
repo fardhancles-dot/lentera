@@ -1,10 +1,9 @@
 import type { RouteContext } from '../app/router';
 import { avatar } from '../components/avatar';
-import { kikoMarkup } from '../components/brandArt';
-import { brandMark } from '../components/brandMark';
-import { icon, type IconName } from '../components/icons';
+import { art as designArt, icon as designIcon } from '../components/designArt';
+import { face } from '../components/designMascot';
+import { applyGlobalBackground } from '../components/globalBackground';
 import { createNotificationDot } from '../components/notificationDot';
-import { resourceIcon } from '../components/resourceIcons';
 import { showToast } from '../components/toast';
 import { contentService } from '../services/content.service';
 import {
@@ -20,80 +19,136 @@ export type NavKey =
   | 'home'
   | 'learn'
   | 'practice'
+  | 'shop'
+  | 'quests'
+  | 'profile'
+  | 'inventory'
+  | 'withFriends'
+  | 'leaderboard'
+  | 'leaderboardXp'
+  | 'ranked'
+  | 'multiplayer'
   | 'wallet'
   | 'diamond'
-  | 'quests'
   | 'friends'
-  | 'leaderboard'
   | 'inbox'
   | 'notifications'
-  | 'shop'
-  | 'inventory'
-  | 'profile'
   | 'developer'
-  | 'settings';
+  | 'settings'
+  | 'followers';
 
 interface NavItem {
   key: NavKey;
   href: string;
   label: string;
   shortLabel: string;
-  icon: IconName;
+  icon: string;
 }
 
+/**
+ * Urutan navigasi persis seperti desain: Beranda, Belajar, Latihan, Toko,
+ * Misi, Profil, Tas, With Friends, Leaderboard, Lainnya.
+ */
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', href: '/app', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
-  { key: 'learn', href: '/learn', label: 'Belajar', shortLabel: 'Belajar', icon: 'map' },
-  { key: 'practice', href: '/practice', label: 'Latihan', shortLabel: 'Latihan', icon: 'target' },
-  { key: 'wallet', href: '/wallet', label: 'Wallet', shortLabel: 'Wallet', icon: 'bag' },
+  { key: 'learn', href: '/learn', label: 'Belajar', shortLabel: 'Belajar', icon: 'book' },
+  { key: 'practice', href: '/practice', label: 'Latihan', shortLabel: 'Latihan', icon: 'play' },
+  { key: 'shop', href: '/shop', label: 'Toko', shortLabel: 'Toko', icon: 'store' },
   { key: 'quests', href: '/quests', label: 'Misi', shortLabel: 'Misi', icon: 'flag' },
-  { key: 'friends', href: '/friends', label: 'Teman', shortLabel: 'Teman', icon: 'users' },
-  { key: 'leaderboard', href: '/leaderboard', label: 'Liga', shortLabel: 'Liga', icon: 'trophy' },
-  { key: 'inbox', href: '/inbox', label: 'Kotak Masuk', shortLabel: 'Kotak', icon: 'inbox' },
-  { key: 'notifications', href: '/notifications', label: 'Notifikasi', shortLabel: 'Kabar', icon: 'bell' },
-  { key: 'shop', href: '/shop', label: 'Toko', shortLabel: 'Toko', icon: 'gift' },
-  { key: 'inventory', href: '/inventory', label: 'Tas', shortLabel: 'Tas', icon: 'bag' },
   { key: 'profile', href: '/profile', label: 'Profil', shortLabel: 'Profil', icon: 'user' },
-  { key: 'developer', href: '/admin', label: 'Admin', shortLabel: 'Admin', icon: 'shield' },
-  { key: 'settings', href: '/settings', label: 'Pengaturan', shortLabel: 'Atur', icon: 'settings' },
+  { key: 'inventory', href: '/inventory', label: 'Tas', shortLabel: 'Tas', icon: 'bag' },
+  {
+    key: 'withFriends',
+    href: '/with-friends',
+    label: 'With Friends',
+    shortLabel: 'With Friends',
+    icon: 'users',
+  },
+  {
+    key: 'leaderboard',
+    href: '/leaderboard',
+    label: 'Leaderboard',
+    shortLabel: 'Leaderboard',
+    icon: 'trophy',
+  },
+  { key: 'ranked', href: '/ranked', label: 'Ranked', shortLabel: 'Ranked', icon: 'trophy' },
+  {
+    key: 'multiplayer',
+    href: '/multiplayer',
+    label: 'Multiplayer',
+    shortLabel: 'Multiplayer',
+    icon: 'users',
+  },
+  { key: 'wallet', href: '/wallet', label: 'Wallet', shortLabel: 'Wallet', icon: 'bag' },
+  { key: 'diamond', href: '/diamond', label: 'Coin & Diamond Shop', shortLabel: 'Diamond', icon: 'star' },
+  { key: 'friends', href: '/friends', label: 'Teman', shortLabel: 'Teman', icon: 'users' },
+  { key: 'inbox', href: '/inbox', label: 'Kotak Masuk', shortLabel: 'Kotak', icon: 'inbox' },
+  {
+    key: 'notifications',
+    href: '/notifications',
+    label: 'Notifikasi',
+    shortLabel: 'Kabar',
+    icon: 'bell',
+  },
+  {
+    key: 'leaderboardXp',
+    href: '/leaderboard/xp',
+    label: 'Papan XP Mingguan',
+    shortLabel: 'Papan XP',
+    icon: 'star',
+  },
+  { key: 'settings', href: '/settings', label: 'Pengaturan', shortLabel: 'Atur', icon: 'gear' },
+  { key: 'developer', href: '/admin', label: 'Admin Dashboard', shortLabel: 'Admin', icon: 'shield' },
 ];
 
-/**
- * Five primary destinations fit comfortably across a phone without shrinking
- * labels. Toko stays in the topbar, Tas and the community pages live in the
- * hamburger drawer, and Wallet stays reachable from the resource chips.
- */
-const MOBILE_NAV_KEYS: readonly NavKey[] = [
+const SIDEBAR_KEYS: readonly NavKey[] = [
   'home',
   'learn',
   'practice',
+  'shop',
   'quests',
   'profile',
+  'inventory',
+  'withFriends',
+  'leaderboard',
 ];
 
 /**
- * Drawer-only destinations. Toko is intentionally absent because it already
- * has a dedicated button beside the hamburger; duplicating it in the drawer
- * made the same page reachable twice on mobile.
+ * Menu lama tanpa slot di desain baru tetap bisa diakses dari "Lainnya".
+ * Teman TIDAK diganti With Friends: keduanya halaman dan sistem berbeda.
  */
-const DRAWER_NAV_KEYS: readonly NavKey[] = [
+const DRAWER_KEYS: readonly NavKey[] = [
+  'quests',
   'friends',
-  'leaderboard',
-  'inventory',
+  'wallet',
   'inbox',
   'notifications',
+  'leaderboardXp',
   'settings',
 ];
 
-export interface AppLayoutOptions {
-  active: NavKey;
-  title: string;
-  content: HTMLElement;
-}
+/** Desain: Beranda, Belajar, Latihan, Toko, Profil. */
+const MOBILE_NAV_KEYS: readonly NavKey[] = ['home', 'learn', 'practice', 'shop', 'profile'];
 
-function navLink(item: NavItem, active: NavKey, compact: boolean): HTMLAnchorElement {
+/** Nilai `data-page` yang dipakai CSS desain untuk memilih layout halaman. */
+const PAGE_SLUG: Partial<Record<NavKey, string>> = {
+  home: 'beranda',
+  learn: 'belajar',
+  practice: 'latihan',
+  shop: 'toko',
+  quests: 'misi',
+  profile: 'profil',
+  inventory: 'tas',
+  withFriends: 'withfriends',
+  leaderboard: 'leaderboard',
+  notifications: 'notifikasi',
+};
+
+const itemFor = (key: NavKey): NavItem => NAV_ITEMS.find((item) => item.key === key)!;
+
+function navLink(item: NavItem, active: NavKey): HTMLAnchorElement {
   const link = el('a', {
-    class: compact ? 'bottom-nav__item' : 'nav-item',
+    class: 'nav-item',
     attrs: {
       href: item.href,
       'aria-current': item.key === active ? 'page' : null,
@@ -101,45 +156,18 @@ function navLink(item: NavItem, active: NavKey, compact: boolean): HTMLAnchorEle
   });
   link.dataset.navKey = item.key;
 
-  const iconWrap = el('span', {
-    class: `${compact ? 'bottom-nav__icon' : 'nav-item__icon'} notification-dot-host`,
-  });
-  iconWrap.append(icon(item.icon, compact ? 22 : 20), createNotificationDot().root);
+  const iconWrap = el('span', { class: 'dk-dot-host' });
+  iconWrap.innerHTML = designIcon(item.icon);
+  iconWrap.append(createNotificationDot().root);
 
-  if (compact) {
-    link.append(iconWrap, el('span', { text: item.shortLabel }));
-  } else {
-    link.append(iconWrap, el('span', { text: item.label }));
-  }
-
+  link.append(iconWrap, el('span', { text: item.label }));
   return link;
 }
 
-function drawerNavLink(
-  item: NavItem,
-  active: NavKey,
-  label = item.label,
-): HTMLAnchorElement {
-  const link = el(
-    'a',
-    {
-      class: 'drawer-nav__item',
-      attrs: {
-        href: item.href,
-        'aria-current': item.key === active ? 'page' : null,
-      },
-    },
-    [
-      el('span', { class: 'drawer-nav__icon notification-dot-host' }, [
-        icon(item.icon, 20),
-        createNotificationDot().root,
-      ]),
-      el('span', { class: 'drawer-nav__label', text: label }),
-      el('span', { class: 'drawer-nav__chevron' }, [icon('chevron-right', 18)]),
-    ],
-  );
-  link.dataset.navKey = item.key;
-  return link;
+export interface AppLayoutOptions {
+  active: NavKey;
+  title: string;
+  content: HTMLElement;
 }
 
 interface ResourceView {
@@ -147,151 +175,120 @@ interface ResourceView {
   paint: (state: PlayerStoreState) => void;
 }
 
-function resourceChips(layout: 'mobile' | 'desktop'): ResourceView {
-  const coinValue = el('span', { class: 'resource-chip__value', text: '—' });
-  const diamondValue = el('span', { class: 'resource-chip__value', text: '—' });
-  const heartsValue = el('span', { class: 'resource-chip__value', text: '—' });
-  const streakValue = el('span', { class: 'resource-chip__value', text: '—' });
+/** Kapsul koin/diamond/nyawa/streak dengan nilai asli dari playerStore. */
+function resourceChips(rootClass: 'stats-d' | 'stats-m'): ResourceView {
+  const coinValue = el('b', { text: '—' });
+  const diamondValue = el('b', { text: '—' });
+  const heartsValue = el('b', { text: '—' });
+  const streakValue = el('b', { text: '—' });
+
   let lastHearts: number | null = null;
   let lastCoins: number | null = null;
   let lastDiamonds: number | null = null;
-  let heartAnimationTimer = 0;
-  let coinAnimationTimer = 0;
-  let diamondAnimationTimer = 0;
+  let heartTimer = 0;
+  let coinTimer = 0;
+  let diamondTimer = 0;
 
-  const coinChip = el(
-    'a',
-    {
-      class: 'resource-chip resource-chip--coin',
-      attrs: {
-        href: '/wallet',
-        'aria-label': 'Buka Koin di wallet',
-        title: 'Koin',
-      },
-    },
-    [resourceIcon('coin'), coinValue],
-  );
+  const buildPill = (
+    kind: string,
+    label: string,
+    href: string,
+    value: HTMLElement,
+    plusHref: string | null,
+    plusLabel: string,
+  ): HTMLElement => {
+    const pill = el('span', {
+      class: `pill stat s-${kind}`,
+      attrs: { title: label },
+    });
 
-  const diamondChip = el(
-    'a',
-    {
-      class: 'resource-chip resource-chip--diamond',
-      attrs: {
-        href: '/diamond',
-        'aria-label': 'Buka Coin & Diamond Shop',
-        title: 'Diamond',
-      },
-    },
-    [resourceIcon('diamond'), diamondValue],
-  );
+    const valueLink = el('a', {
+      class: 'dk-pill-value',
+      attrs: { href, 'aria-label': label },
+    });
+    valueLink.innerHTML = designArt[kind] ?? '';
+    valueLink.append(el('span', { class: 'sr', text: label }), value);
+    pill.append(valueLink);
 
-  const heartsChip = el(
-    'a',
-    {
-      class: 'resource-chip resource-chip--hearts',
-      attrs: {
-        href: '/wallet',
-        'aria-label': 'Buka Nyawa di wallet',
-        title: 'Nyawa',
-      },
-    },
-    [resourceIcon('heart'), heartsValue],
-  );
-
-  const streakChip = el(
-    'a',
-    {
-      class: 'resource-chip resource-chip--streak',
-      attrs: {
-        href: '/wallet',
-        'aria-label': 'Buka Streak di wallet',
-        title: 'Streak harian',
-      },
-    },
-    [resourceIcon('streak'), streakValue],
-  );
-
-  if (layout === 'mobile') {
-    for (const chip of [coinChip, diamondChip, heartsChip, streakChip]) {
-      chip.classList.add('header-resource');
+    if (plusHref) {
+      const plus = el('a', {
+        class: 'plus',
+        attrs: { href: plusHref, 'aria-label': plusLabel, title: plusLabel },
+      });
+      plus.innerHTML = designIcon('plus');
+      pill.append(plus);
     }
-  }
+
+    return pill;
+  };
+
+  const coinPill = buildPill('coin', 'Koin', '/wallet', coinValue, '/diamond', 'Tambah Koin');
+  const diamondPill = buildPill(
+    'diamond',
+    'Diamond',
+    '/diamond',
+    diamondValue,
+    '/diamond',
+    'Tambah Diamond',
+  );
+  const heartPill = buildPill('heart', 'Nyawa', '/wallet', heartsValue, '/wallet', 'Isi Nyawa');
+  const streakPill = buildPill('flame', 'Streak', '/wallet', streakValue, null, '');
 
   const root = el(
     'div',
-    {
-      class: layout === 'mobile' ? 'header-resources' : 'resource-bar',
-      attrs: { 'aria-label': 'Ringkasan progres' },
-    },
-    [coinChip, diamondChip, heartsChip, streakChip],
+    { class: rootClass, attrs: { 'aria-label': 'Ringkasan progres' } },
+    [coinPill, diamondPill, heartPill, streakPill],
   );
+
+  const pulse = (node: HTMLElement, className: string, timer: number): number => {
+    window.clearTimeout(timer);
+    node.classList.remove(className);
+    void node.offsetWidth;
+    node.classList.add(className);
+    return window.setTimeout(() => node.classList.remove(className), 900);
+  };
 
   const paint = (state: PlayerStoreState) => {
     const data = state.data;
     const hearts = data ? data.hearts.current : null;
     const coins = data ? data.coins : null;
     const diamonds = data ? data.diamonds : null;
+
     coinValue.textContent = data ? formatNumber(data.coins) : '—';
     diamondValue.textContent = data ? formatNumber(data.diamonds) : '—';
-    diamondChip.setAttribute(
-      'aria-label',
-      data
-        ? `Buka Coin & Diamond Shop, ${data.diamonds} Diamond`
-        : 'Buka Coin & Diamond Shop',
-    );
-    // The header shows the current hearts only; the maximum stays in the title
-    // and accessible label for context without printing "/5" in the UI.
     heartsValue.textContent = data ? String(data.hearts.current) : '—';
     streakValue.textContent = data ? String(data.streak.current) : '—';
-    heartsChip.classList.toggle('resource-chip--low', Boolean(data && data.hearts.current <= 1));
-    heartsChip.setAttribute('title', data ? `Nyawa ${data.hearts.current}` : 'Nyawa');
-    heartsChip.setAttribute(
-      'aria-label',
-      data
-        ? `Buka Nyawa di wallet, ${data.hearts.current} dari ${data.hearts.max}`
-        : 'Buka Nyawa di wallet',
-    );
-    streakChip.setAttribute(
+
+    heartPill.setAttribute(
       'title',
-      data ? `Streak ${data.streak.current} hari` : 'Streak harian',
+      data ? `Nyawa ${data.hearts.current} dari ${data.hearts.max}` : 'Nyawa',
     );
+    streakPill.setAttribute('title', data ? `Streak ${data.streak.current} hari` : 'Streak');
 
     if (hearts !== null && lastHearts !== null && hearts < lastHearts) {
-      window.clearTimeout(heartAnimationTimer);
-      heartsChip.classList.remove('is-losing');
-      void heartsChip.offsetWidth;
-      heartsChip.classList.add('is-losing');
-      heartAnimationTimer = window.setTimeout(
-        () => heartsChip.classList.remove('is-losing'),
-        700,
-      );
+      heartTimer = pulse(heartPill, 'is-losing', heartTimer);
     }
     if (coins !== null && lastCoins !== null && coins > lastCoins) {
-      window.clearTimeout(coinAnimationTimer);
-      coinChip.classList.remove('is-gaining');
-      void coinChip.offsetWidth;
-      coinChip.classList.add('is-gaining');
-      coinAnimationTimer = window.setTimeout(
-        () => coinChip.classList.remove('is-gaining'),
-        900,
-      );
+      coinTimer = pulse(coinPill, 'is-gaining', coinTimer);
     }
     if (diamonds !== null && lastDiamonds !== null && diamonds > lastDiamonds) {
-      window.clearTimeout(diamondAnimationTimer);
-      diamondChip.classList.remove('is-gaining');
-      void diamondChip.offsetWidth;
-      diamondChip.classList.add('is-gaining');
-      diamondAnimationTimer = window.setTimeout(
-        () => diamondChip.classList.remove('is-gaining'),
-        900,
-      );
+      diamondTimer = pulse(diamondPill, 'is-gaining', diamondTimer);
     }
+
     lastHearts = hearts;
     lastCoins = coins;
     lastDiamonds = diamonds;
   };
 
   return { root, paint };
+}
+
+/** Dekorasi latar dunia dari desain (awan, bukit, kastil, pohon). */
+function sceneMarkup(): string {
+  return `
+  <div class="scene" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="hill h1"></i><i class="hill h2"></i>
+  <svg class="castle" viewBox="0 0 120 120"><g fill="#d9f0ec"><rect x="10" y="60" width="22" height="50"/><rect x="48" y="40" width="26" height="70"/><rect x="90" y="64" width="20" height="46"/><rect x="30" y="84" width="20" height="26"/><rect x="72" y="84" width="20" height="26"/></g><g fill="#3fb8a8"><path d="M6 60l15-30 15 30zM44 40l17-36 17 36zM86 64l14-26 14 26z"/></g><path d="M54 110v-18a7 7 0 0 1 14 0v18z" fill="#8fa8c8"/></svg>
+  <i class="hill h3"></i><i class="tree t1"></i><i class="tree t2"></i></div>`;
 }
 
 export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): void {
@@ -302,93 +299,102 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   const displayName = user.profile.display_name || user.profile.username;
   const isStaff = user.role === 'developer' || user.role === 'admin';
   const site = contentService.settings;
-  const visibleNav = NAV_ITEMS.filter((item) => item.key !== 'developer' || isStaff);
-  // Players get Teman → Liga → Tas → Kotak Masuk → Notifikasi → Pengaturan.
-  // Staff sees the same order with Admin Dashboard directly below Pengaturan.
-  // The /admin route is still guarded by the router and every admin RPC, not
-  // by this menu alone.
-  const drawerKeys: readonly NavKey[] = isStaff
-    ? [...DRAWER_NAV_KEYS, 'developer']
-    : DRAWER_NAV_KEYS;
-  const drawerItems = drawerKeys.map(
-    (key) => NAV_ITEMS.find((item) => item.key === key)!,
-  );
 
-  const logoutButton = el(
+  const logout = () => {
+    void (async () => {
+      notificationIndicatorsStore.clear();
+      await sessionStore.signOut();
+      showToast('Kamu sudah keluar. Sampai jumpa!', 'success');
+      ctx.navigate('/login', { replace: true });
+    })();
+  };
+
+  /* ---------- Sidebar ---------- */
+  const moreButton = el(
     'button',
     {
-      class: 'icon-btn',
-      attrs: { type: 'button', 'aria-label': 'Keluar dari akun', title: 'Keluar' },
-      events: {
-        click: () => {
-          void (async () => {
-            logoutButton.disabled = true;
-            notificationIndicatorsStore.clear();
-            await sessionStore.signOut();
-            showToast('Kamu sudah keluar. Sampai jumpa!', 'success');
-            ctx.navigate('/login', { replace: true });
-          })();
-        },
+      class: 'nav-item more',
+      attrs: {
+        type: 'button',
+        'aria-label': 'Buka menu lainnya',
+        'aria-expanded': 'false',
+        'aria-controls': 'app-drawer',
       },
     },
-    [icon('logout', 20)],
+    [el('span', { class: 'dk-dot-host', html: designIcon('menu') }), el('span', { text: 'Lainnya' })],
   );
-
-  const userChip = el('a', { class: 'user-chip', attrs: { href: '/profile' } }, [
-    avatar(user.profile.avatar_key, 'sm', user.profile.avatar_url),
-    el('span', { class: 'user-chip__meta' }, [
-      el('span', { class: 'user-chip__name', text: displayName }),
-      el('span', { class: 'user-chip__handle', text: `@${user.profile.username}` }),
-    ]),
-  ]);
+  const moreDot = createNotificationDot();
+  moreButton.querySelector('.dk-dot-host')?.append(moreDot.root);
 
   const sidebar = el('aside', { class: 'sidebar', attrs: { 'aria-label': 'Navigasi utama' } }, [
     el('a', { class: 'brand', attrs: { href: '/app' } }, [
-      brandMark(30),
-      el('span', { class: 'brand__text' }, [
-        el('span', { class: 'brand__name', text: site.siteName }),
-        el('span', { class: 'brand__tag', text: site.tagline }),
-      ]),
+      el('span', { class: 'dk-face', html: face() }),
+      el('b', {}, ['Lentera', el('br'), 'SiKiko']),
     ]),
     el(
       'nav',
-      { class: 'sidebar__nav', attrs: { 'aria-label': 'Menu' } },
-      visibleNav.map((item) => navLink(item, options.active, false)),
+      { attrs: { 'aria-label': 'Menu utama' } },
+      SIDEBAR_KEYS.map((key) => navLink(itemFor(key), options.active)),
     ),
-    el('div', { class: 'sidebar__tip' }, [
-      el('span', { class: 'sidebar__tip-art', html: kikoMarkup(72) }),
-      el('p', { class: 'sidebar__tip-title', text: 'Kiko berkata' }),
-      el('p', {
-        class: 'sidebar__tip-body',
-        text: 'Belajar sepuluh menit setiap hari lebih ampuh daripada dua jam sekali seminggu.',
-      }),
-    ]),
-    el('div', { class: 'sidebar__footer' }, [
-      userChip,
-      el('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, [logoutButton]),
+    moreButton,
+    el('a', { class: 'me', attrs: { href: '/profile' } }, [
+      avatar(user.profile.avatar_key, 'sm', user.profile.avatar_url),
+      el('b', { text: displayName }),
+      el('small', { text: 'Edition' }),
     ]),
   ]);
 
-  const desktopResources = resourceChips('desktop');
-  const mobileResources = resourceChips('mobile');
+  /* ---------- Header sumber daya ---------- */
+  const resources = resourceChips('stats-d');
+  const mobileResources = resourceChips('stats-m');
 
-  const mobileAvatar = el(
-    'a',
-    {
-      class: 'header-avatar',
-      attrs: { href: '/profile', 'aria-label': 'Buka profil' },
-    },
-    [avatar(user.profile.avatar_key, 'xs', user.profile.avatar_url)],
-  );
+  const bellDot = createNotificationDot();
+  const bellLink = el('a', {
+    class: 'round',
+    attrs: { href: '/notifications', 'aria-label': 'Notifikasi', title: 'Notifikasi' },
+  });
+  const bellGlyph = el('span', { class: 'dk-dot-host', html: designIcon('bell') });
+  bellGlyph.append(bellDot.root);
+  bellLink.append(bellGlyph);
 
-  const shopButton = el(
-    'a',
-    {
-      class: 'icon-btn header-shop',
-      attrs: { href: '/shop', 'aria-label': 'Toko', title: 'Toko' },
+  const hamburgerDot = createNotificationDot();
+  const hamburger = el('button', {
+    class: 'round sq',
+    attrs: {
+      type: 'button',
+      'aria-label': 'Buka menu',
+      'aria-expanded': 'false',
+      'aria-controls': 'app-drawer',
     },
-    [icon('cart', 20)],
-  );
+  });
+  const hamburgerGlyph = el('span', { class: 'dk-dot-host', html: designIcon('menu') });
+  hamburgerGlyph.append(hamburgerDot.root);
+  hamburger.append(hamburgerGlyph);
+
+  const desktopHeader = el('header', { class: 'hdr hdr--d' }, [
+    resources.root,
+    el('a', {
+      class: 'round',
+      attrs: { href: '/settings', 'aria-label': 'Pengaturan', title: 'Pengaturan' },
+      html: designIcon('gear'),
+    }),
+    bellLink,
+  ]);
+
+  const mobileHeader = el('header', { class: 'hdr hdr--m' }, [
+    hamburger,
+    el('div', { class: 'brand-pill' }, [
+      el('b', { text: site.siteName || 'Lentera SiKiko' }),
+      el('small', { text: site.tagline || 'Belajar, Bermain, Bertumbuh' }),
+    ]),
+    mobileResources.root,
+    el('a', { class: 'hdr-avatar', attrs: { href: '/profile', 'aria-label': 'Buka profil' } }, [
+      avatar(user.profile.avatar_key, 'xs', user.profile.avatar_url),
+    ]),
+  ]);
+
+  /* ---------- Drawer "Lainnya" ---------- */
+  const drawerKeys: readonly NavKey[] = isStaff ? [...DRAWER_KEYS, 'developer'] : DRAWER_KEYS;
 
   const drawerPanel = el('aside', {
     class: 'drawer',
@@ -396,84 +402,74 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
       id: 'app-drawer',
       role: 'dialog',
       'aria-modal': 'true',
-      'aria-label': 'Menu tambahan',
+      'aria-label': 'Menu lainnya',
       tabindex: '-1',
     },
   });
 
-  const closeDrawerButton = el(
+  const closeDrawerButton = el('button', {
+    class: 'x',
+    attrs: { type: 'button', 'aria-label': 'Tutup menu' },
+    html: designIcon('x'),
+  });
+
+  const drawerLinks = drawerKeys.map((key) => {
+    const item = itemFor(key);
+    const link = el('a', {
+      class: 'dr-item',
+      attrs: { href: item.href, 'aria-current': item.key === options.active ? 'page' : null },
+    });
+    link.dataset.navKey = key;
+    const iconWrap = el('span', { class: 'dr-ico dk-dot-host', html: designIcon(item.icon) });
+    iconWrap.append(createNotificationDot().root);
+    link.append(
+      iconWrap,
+      el('span', { text: item.label }),
+      el('span', { class: 'ico chev-r', html: designIcon('chevron') }),
+    );
+    return link;
+  });
+
+  const leaveButton = el(
     'button',
-    {
-      class: 'icon-btn drawer__close',
-      attrs: { type: 'button', 'aria-label': 'Tutup menu' },
-    },
-    [icon('close', 20)],
-  );
-
-  const drawerLinks = drawerItems.map((item) =>
-    drawerNavLink(
-      item,
-      options.active,
-      item.key === 'developer' ? 'Admin Dashboard' : item.label,
-    ),
-  );
-
-  drawerPanel.append(
-    el('div', { class: 'drawer__header' }, [
-      el('span', { class: 'drawer__brand' }, [
-        brandMark(26),
-        el('span', { class: 'drawer__brand-name', text: site.siteName }),
-      ]),
-      closeDrawerButton,
-    ]),
-    el(
-      'nav',
-      { class: 'drawer__nav', attrs: { 'aria-label': 'Menu tambahan' } },
-      drawerLinks,
-    ),
-  );
-
-  const hamburgerDot = createNotificationDot();
-  const hamburgerButton = el(
-    'button',
-    {
-      class: 'icon-btn header-hamburger',
-      attrs: {
-        type: 'button',
-        'aria-label': 'Buka menu',
-        'aria-expanded': 'false',
-        'aria-controls': 'app-drawer',
-      },
-    },
+    { class: 'dr-item', attrs: { type: 'button' } },
     [
-      el('span', { class: 'icon-btn__glyph notification-dot-host' }, [
-        icon('menu', 22),
-        hamburgerDot.root,
-      ]),
+      el('span', { class: 'dr-ico', html: designIcon('logout') }),
+      el('span', { text: 'Keluar' }),
     ],
   );
+  leaveButton.addEventListener('click', logout);
 
-  const drawerBackdrop = el('div', { class: 'drawer__backdrop' });
-  const drawerLayer = el(
-    'div',
-    {
-      class: 'drawer-layer',
-      attrs: { 'data-open': 'false', 'aria-hidden': 'true' },
-    },
-    [drawerBackdrop, drawerPanel],
+  drawerPanel.append(
+    el('div', { class: 'dr-head' }, [
+      el('span', { class: 'dk-face', html: face() }),
+      el('b', { text: site.siteName || 'Lentera SiKiko' }),
+      closeDrawerButton,
+    ]),
+    el('nav', {
+      attrs: { 'aria-label': 'Menu lainnya' },
+    }, [...drawerLinks, leaveButton]),
   );
+
+  const overlay = el('div', { class: 'overlay' });
+  const drawerLayer = el('div', { class: 'dr-layer' }, [overlay, drawerPanel]);
 
   let focusTrap: (() => void) | null = null;
   let lastFocused: HTMLElement | null = null;
   let drawerOpen = false;
 
+  const root = el('div', {
+    class: 'dk-ref',
+    attrs: { 'data-page': PAGE_SLUG[options.active] ?? 'beranda' },
+  });
+
   const openDrawer = () => {
     if (drawerOpen) return;
     drawerOpen = true;
-    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    hamburgerButton.setAttribute('aria-expanded', 'true');
-    drawerLayer.dataset.open = 'true';
-    drawerLayer.setAttribute('aria-hidden', 'false');
+    lastFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    for (const trigger of [hamburger, moreButton]) trigger.setAttribute('aria-expanded', 'true');
+    root.classList.add('drawer-open');
     document.documentElement.classList.add('app-drawer-open');
     focusTrap = trapFocus(drawerPanel);
     closeDrawerButton.focus();
@@ -482,21 +478,19 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   const closeDrawer = (restoreFocus = false) => {
     if (!drawerOpen) return;
     drawerOpen = false;
-    hamburgerButton.setAttribute('aria-expanded', 'false');
-    drawerLayer.dataset.open = 'false';
-    drawerLayer.setAttribute('aria-hidden', 'true');
+    for (const trigger of [hamburger, moreButton]) trigger.setAttribute('aria-expanded', 'false');
+    root.classList.remove('drawer-open');
     document.documentElement.classList.remove('app-drawer-open');
     focusTrap?.();
     focusTrap = null;
-    if (restoreFocus) (lastFocused ?? hamburgerButton).focus();
+    if (restoreFocus) (lastFocused ?? moreButton).focus();
   };
 
-  hamburgerButton.addEventListener('click', openDrawer);
+  hamburger.addEventListener('click', openDrawer);
+  moreButton.addEventListener('click', openDrawer);
   closeDrawerButton.addEventListener('click', () => closeDrawer(true));
-  drawerBackdrop.addEventListener('click', () => closeDrawer(true));
-  for (const link of drawerLinks) {
-    link.addEventListener('click', () => closeDrawer(false));
-  }
+  overlay.addEventListener('click', () => closeDrawer(true));
+  for (const link of drawerLinks) link.addEventListener('click', () => closeDrawer(false));
 
   const onDocumentKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && drawerOpen) {
@@ -511,77 +505,23 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
     document.documentElement.classList.remove('app-drawer-open');
   });
 
-  const mobileHeader = el('div', { class: 'topbar__mobile' }, [
-    hamburgerButton,
-    shopButton,
-    mobileResources.root,
-    mobileAvatar,
-  ]);
-
-  const desktopAvatar = el(
-    'a',
-    {
-      class: 'topbar__avatar',
-      attrs: { href: '/profile', 'aria-label': 'Buka profil' },
-    },
-    [avatar(user.profile.avatar_key, 'xs', user.profile.avatar_url)],
-  );
-
-  const desktopActions = el('div', { class: 'topbar__actions' }, [
-    desktopResources.root,
-    isStaff
-      ? el(
-          'a',
-          {
-            class: 'icon-btn',
-            attrs: {
-              href: '/admin',
-              'aria-label': 'Admin Dashboard',
-              title: 'Admin Dashboard',
-            },
-          },
-          [icon('code', 20)],
-        )
-      : null,
-    el(
-      'a',
-      {
-        class: 'icon-btn',
-        attrs: { href: '/settings', 'aria-label': 'Pengaturan', title: 'Pengaturan' },
-      },
-      [icon('settings', 20)],
-    ),
-    desktopAvatar,
-  ]);
-
-  const topbar = el('header', { class: 'topbar' }, [
-    mobileHeader,
-    el('span', { class: 'topbar__title', text: options.title }),
-    desktopActions,
-  ]);
-
-  const paintResources = (playerState: PlayerStoreState) => {
-    desktopResources.paint(playerState);
-    mobileResources.paint(playerState);
-  };
-
-  paintResources(playerStore.getState());
-  const unsubscribePlayer = playerStore.subscribe(paintResources);
-  ctx.onCleanup(unsubscribePlayer);
-  void playerStore.load();
-
-  const announcementSlot = el('div', { class: 'site-announcements' });
+  /* ---------- Panggung + konten halaman ---------- */
+  const announcementSlot = el('div', { class: 'dk-announce' });
   if (site.maintenanceMode) {
     announcementSlot.append(
-      el('div', { class: 'site-announcement site-announcement--maintenance', attrs: { role: 'status' } }, [
-        el('span', { class: 'site-announcement__icon' }, [icon('clock', 18)]),
-        el('div', { class: 'site-announcement__body' }, [
-          el('strong', { text: 'Mode pemeliharaan aktif' }),
-          el('span', {
-            text: 'Aksi yang mengubah data sedang dinonaktifkan sementara. Kamu masih bisa membaca konten yang sudah ada.',
-          }),
-        ]),
-      ]),
+      el(
+        'div',
+        { class: 'site-announcement site-announcement--maintenance', attrs: { role: 'status' } },
+        [
+          el('span', { class: 'site-announcement__icon', html: designIcon('clock') }),
+          el('div', { class: 'site-announcement__body' }, [
+            el('strong', { text: 'Mode pemeliharaan aktif' }),
+            el('span', {
+              text: 'Aksi yang mengubah data sedang dinonaktifkan sementara. Kamu masih bisa membaca konten yang sudah ada.',
+            }),
+          ]),
+        ],
+      ),
     );
   }
   void contentService
@@ -589,74 +529,76 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
     .then((items) => {
       if (items.length === 0) return;
       announcementSlot.append(
-        ...items.slice(0, 3).map((item) =>
+        ...items.slice(0, 2).map((item) =>
           el('div', { class: 'site-announcement', attrs: { role: 'status' } }, [
-            el('span', { class: 'site-announcement__icon' }, [icon('bell', 18)]),
+            el('span', { class: 'site-announcement__icon', html: designIcon('bell') }),
             el('div', { class: 'site-announcement__body' }, [
               el('strong', { text: item.title }),
-              item.body ? el('span', { text: item.body }) : null,
             ]),
-            item.link
-              ? el('a', {
-                  class: 'btn btn--secondary btn--sm',
-                  attrs: { href: item.link },
-                  text: 'Lihat',
-                })
-              : null,
           ]),
         ),
       );
     })
     .catch(() => undefined);
 
-  const main = el(
-    'main',
-    { class: 'shell__main', attrs: { id: 'main', tabindex: '-1' } },
-    [announcementSlot, el('div', { class: 'page' }, [options.content])],
-  );
+  // Halaman mengisi sendiri container `.content` miliknya. Halaman yang belum
+  // dimigrasi memakai `.content legacy` agar tetap bisa digulir.
+  const pageContent = options.content.classList.contains('content')
+    ? options.content
+    : el('div', { class: 'content legacy shell__main' }, [
+        el('div', { class: 'page' }, [options.content]),
+      ]);
+
+  const stage = el('main', { class: 'stage', attrs: { id: 'main', tabindex: '-1' } });
+  stage.innerHTML = sceneMarkup();
+  applyGlobalBackground(stage);
+  stage.append(desktopHeader, mobileHeader, announcementSlot, pageContent);
 
   const bottomNav = el(
     'nav',
-    { class: 'bottom-nav', attrs: { 'aria-label': 'Navigasi cepat' } },
-    MOBILE_NAV_KEYS.map((key) =>
-      navLink(NAV_ITEMS.find((item) => item.key === key)!, options.active, true),
-    ),
+    { class: 'bnav', attrs: { 'aria-label': 'Navigasi cepat' } },
+    MOBILE_NAV_KEYS.map((key) => navLink(itemFor(key), options.active)),
   );
 
-  ctx.outlet.append(
-    el('div', { class: 'shell' }, [
-      sidebar,
-      el('div', { class: 'shell__body' }, [topbar, main]),
-      bottomNav,
-      drawerLayer,
-    ]),
-  );
+  root.append(el('div', { class: 'app' }, [sidebar, stage]), bottomNav, drawerLayer);
+  ctx.outlet.append(root);
 
+  /* ---------- Data sumber daya ---------- */
+  for (const view of [resources, mobileResources]) {
+    view.paint(playerStore.getState());
+    ctx.onCleanup(playerStore.subscribe(view.paint));
+  }
+  void playerStore.load();
+
+  /* ---------- Titik notifikasi ---------- */
   const navIndicatorLinks = Array.from(
-    ctx.outlet.querySelectorAll<HTMLAnchorElement>('a[data-nav-key]'),
-  ).map((link) => ({
-    key: link.dataset.navKey ?? '',
-    link,
-    dot: link.querySelector<HTMLElement>('.notification-dot'),
-    label: NAV_ITEMS.find((item) => item.key === link.dataset.navKey)?.label ?? '',
-  }));
+    root.querySelectorAll<HTMLElement>('[data-nav-key]'),
+  ).map((node) => {
+    const key = node.dataset.navKey ?? '';
+    return {
+      key,
+      node,
+      dot: node.querySelector<HTMLElement>('.notification-dot'),
+      label: NAV_ITEMS.find((item) => item.key === key)?.label ?? '',
+    };
+  });
 
   const paintIndicators = (indicatorState: NotificationIndicatorsState) => {
     for (const control of navIndicatorLinks) {
       const active = indicatorActive(control.key, indicatorState.counts);
       control.dot?.setAttribute('data-active', String(active));
-      if (active) {
-        control.link.setAttribute('aria-label', `${control.label}, ada aktivitas baru`);
-      } else {
-        control.link.removeAttribute('aria-label');
-      }
+      if (active) control.node.setAttribute('aria-label', `${control.label}, ada aktivitas baru`);
+      else control.node.removeAttribute('aria-label');
     }
 
     const drawerActive = drawerIndicatorActive(indicatorState.counts);
+    bellDot.setActive(indicatorState.counts.notifications > 0);
     hamburgerDot.setActive(drawerActive);
-    hamburgerButton.setAttribute(
+    moreDot.setActive(drawerActive);
+    hamburger.setAttribute('aria-label', drawerActive ? 'Buka menu, ada aktivitas baru' : 'Buka menu');
+    moreButton.setAttribute(
       'aria-label',
-      drawerActive ? 'Buka menu, ada aktivitas baru' : 'Buka menu',
+      drawerActive ? 'Buka menu lainnya, ada aktivitas baru' : 'Buka menu lainnya',
     );
   };
 
@@ -664,9 +606,7 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   ctx.onCleanup(notificationIndicatorsStore.subscribe(paintIndicators));
 
   const onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') {
-      void notificationIndicatorsStore.load();
-    }
+    if (document.visibilityState === 'visible') void notificationIndicatorsStore.load();
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
   ctx.onCleanup(() => document.removeEventListener('visibilitychange', onVisibilityChange));
@@ -683,7 +623,7 @@ export function pageHeader(options: {
     el('div', {}, [
       options.eyebrow
         ? el('span', { class: 'page-header__eyebrow' }, [
-            icon('sparkles', 14),
+            el('span', { html: designIcon('star') }),
             el('span', { text: options.eyebrow }),
           ])
         : null,

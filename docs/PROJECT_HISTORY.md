@@ -1265,3 +1265,79 @@ lulus.
   atau kunci SMTP.
 - Akun uji `developer@lentera.test` dihapus pada 11 November 2026 setelah permintaan
   pemilik, sehingga hanya akun pemilik yang tersisa.
+
+---
+
+## Sesi 26 November 2026 — Migrasi desain UI dari folder referensi
+
+**Fokus:** memindahkan desain `lentera-sikiko` ke proyek utama tanpa
+menghapus sistem lama. Rincian lengkap ada di `docs/UI_MIGRATION.md`.
+
+### Hasil
+
+- Shell baru: sidebar 10 menu, header kapsul koin/diamond/nyawa/streak (data
+  `playerStore`), drawer "Lainnya", navigasi bawah mobile, latar dunia
+  CSS/SVG.
+- Beranda baru: sapaan sesuai jam, maskot Kiko, target harian dari
+  `studyService`, empat tombol utama, wallet dari saldo asli, kartu misi,
+  banner promo.
+- Halaman baru: With Friends (desain baru, terpisah dari Teman), Leaderboard
+  Rank, Ranked, Multiplayer (UI-only, tanpa data atau sistem palsu).
+- Rute: `/with-friends`, `/ranked`, `/multiplayer`, `/leaderboard` (Rank),
+  `/leaderboard/xp` (papan XP/liga lama).
+- Maskot, ikon, ilustrasi, dan animasi disalin sebagai modul SVG; satu aset
+  biner (`leaderboard-mascot.png`) disalin ke `frontend/public/assets/mascot/`.
+
+### Pengujian
+
+- `tsc --noEmit` lulus, `npm run build` lulus, 181 unit test lulus.
+- 5 test Playwright `app-smoke` lulus, 0 error console.
+- Pemeriksaan visual desktop 1440×900 dan mobile 390×844: tidak ada scroll
+  horizontal.
+
+### Batasan
+
+- Belajar, Latihan, Toko, Misi, Profil, Tas, dan Notifikasi masih memakai
+  desain lama di dalam shell baru.
+- Ranked, Leaderboard Rank, Multiplayer, dan With Friends belum punya sistem.
+
+---
+
+## Sesi 15 — 11 Desember 2026
+
+**Fokus:** audit menyeluruh dan pemisahan frontend/backend.
+
+### Hasil
+
+- Audit seluruh repository: SPA Vite memanggil PostgREST/Auth/Storage Supabase langsung
+  dari browser; aturan bisnis sudah berada di RPC + RLS PostgreSQL; tidak ada lapisan API.
+- Ditambahkan `backend/` sebagai layanan API mandiri (Node 22 + TypeScript, tanpa framework
+  tambahan): auth, validasi, CORS, rate limit, storage, dan 161 endpoint domain. Backend
+  meneruskan JWT pemain sehingga RLS/RPC tetap menjadi otoritas.
+- Frontend tidak lagi memuat SDK database. 16 repository ditulis ulang memakai
+  `services/api/client.ts`; sesi, refresh token, dan event auth ditangani modul API sendiri.
+- `shared/contracts/api.ts` menyimpan tipe transport; dokumentasi endpoint dihasilkan dari
+  registry route (`npm run docs:api` → `docs/API.md`, runtime `/api/v1/openapi.json`).
+- Konfigurasi dibangun ulang: `frontend/` (package, tsconfig, env, output `frontend/dist`)
+  dan `backend/` (package, tsconfig, env, output `backend/dist`). Vercel, GitHub Pages,
+  Playwright, dan script dev disesuaikan.
+- Database **tidak diubah**: tidak ada migration baru, tidak ada perubahan skema/policy,
+  tidak ada data yang dihapus.
+
+### Bukti eksekusi
+
+| Perintah | Hasil |
+| --- | --- |
+| `npx tsc --noEmit` | Lulus, 0 error. |
+| `npx tsc -p backend/tsconfig.json --noEmit` | Lulus, 0 error. |
+| `npx vitest run` | 181 test lulus (20 file). |
+| `npx vite build --config frontend/vite.config.ts` | Lulus, `frontend/dist`. |
+| `npx tsc -p backend/tsconfig.json` | Lulus, `backend/dist`. |
+| `node --env-file=.env scripts/verify-api-separation.mjs` | 20/20 lulus terhadap database nyata. |
+| `npm run test:e2e` | 11 lulus, 12 dilewati (gerbang env), 0 gagal. |
+
+### Batasan
+
+- Backend belum di-deploy ke host; Vercel/Pages kini butuh `VITE_API_BASE_URL`.
+- Rate limit masih in-memory; observability masih log stdout.
+- Laporan lengkap: `docs/MIGRATION_REPORT.md`.

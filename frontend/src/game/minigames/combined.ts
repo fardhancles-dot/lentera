@@ -144,6 +144,7 @@ export function createCombined({ question, onChange }: MiniGameProps): MiniGameV
           {
             class: `play-token${selected ? ' play-token--selected' : ''}`,
             attrs: { type: 'button', 'aria-pressed': String(selected) },
+            dataset: { optionId: token.id },
           },
           [token.label],
         );

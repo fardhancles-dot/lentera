@@ -1,3 +1,4 @@
+import { art } from '../../components/designArt';
 import { icon, iconName } from '../../components/icons';
 import { showToast } from '../../components/toast';
 import { adminService } from '../../services/admin.service';
@@ -100,27 +101,36 @@ const CONFIGS: CatalogConfig[] = [
   },
   {
     kind: 'shop_item',
-    label: 'Toko',
+    label: 'Item & Bantuan',
     fields: [
       { key: 'slug', label: 'Slug unik', type: 'text', required: true },
       { key: 'name', label: 'Nama item', type: 'text', required: true },
-      { key: 'kind', label: 'Jenis', type: 'select', options: [
-        { value: 'heart_potion', label: 'Heart potion' }, { value: 'streak_freeze', label: 'Streak freeze' },
-      ] },
-      { key: 'priceCoins', label: 'Harga Koin', type: 'number' },
-      { key: 'maxStack', label: 'Batas tumpuk', type: 'number' },
-      { key: 'icon', label: 'Ikon', type: 'text' },
-      { key: 'sortOrder', label: 'Urutan', type: 'number' },
-      { key: 'description', label: 'Deskripsi', type: 'textarea' },
-      { key: 'isActive', label: 'Tersedia', type: 'boolean' },
     ],
     columns: [
-      { key: 'name', label: 'Item' },
-      { key: 'rarity', label: 'Rarity', render: (value) => String(value ?? 'common').toUpperCase() },
-      { key: 'imageUrl', label: 'Foto', render: (value) => (value ? 'Foto produk' : 'Ikon bawaan') },
-      { key: 'kind', label: 'Jenis' },
-      { key: 'priceCoins', label: 'Harga' }, { key: 'maxStack', label: 'Stack' },
-      { key: 'purchases', label: 'Pembelian' }, { key: 'isActive', label: 'Status' },
+      { key: 'icon', label: 'Ikon', render: (value) => String(value || 'bag') },
+      { key: 'name', label: 'Nama Item' },
+      { key: 'category', label: 'Kategori' },
+      {
+        key: 'effectType',
+        label: 'Tipe Efek',
+        render: (value) => (value ? String(value) : '—'),
+      },
+      {
+        key: 'priceCoins',
+        label: 'Harga',
+        render: (value, item) =>
+          item.currency === 'diamonds'
+            ? `${formatNumber(Number(item.priceDiamonds ?? 0))} Diamond`
+            : `${formatNumber(Number(value ?? 0))} Koin`,
+      },
+      {
+        key: 'currency',
+        label: 'Mata Uang',
+        render: (value) => (value === 'diamonds' ? 'Diamond' : 'Koin'),
+      },
+      { key: 'isShopVisible', label: 'Toko' },
+      { key: 'isEventReward', label: 'Event' },
+      { key: 'isActive', label: 'Status' },
     ],
   },
   {
@@ -183,6 +193,8 @@ const CONFIGS: CatalogConfig[] = [
     columns: [
       { key: 'weekStart', label: 'Minggu' }, { key: 'title', label: 'Event' },
       { key: 'targetXp', label: 'Target' }, { key: 'rewardCoins', label: 'Koin' },
+      { key: 'rewardItemName', label: 'Hadiah Item', render: (value) => String(value || 'Tanpa item') },
+      { key: 'rewardItemQuantity', label: 'Jumlah Item' },
       { key: 'isActive', label: 'Status' }, { key: 'claims', label: 'Klaim' },
     ],
   },
@@ -331,21 +343,48 @@ function openShopItemEditor(
   const currentPath = typeof item?.imagePath === 'string' ? item.imagePath : '';
   const photo = productPhotoField(currentUrl, String(item?.icon ?? 'bag'));
 
+  const numValue = (key: string, fallback = 0) =>
+    typeof item?.[key] === 'number' ? (item[key] as number) : fallback;
+
   const content = el('div', {}, [
     item?.id ? el('input', { attrs: { type: 'hidden', name: 'id', value: String(item.id) } }) : null,
     formGrid([
-      field('Slug unik', input('slug', text(item?.slug), 'text', { required: true, maxlength: '60' })),
+      field('Slug unik', input('slug', text(item?.slug), 'text', { required: true, maxlength: '60' }), 'Dipakai sebagai kode item yang sama di toko, tas, slot, dan event.'),
       field('Nama item', input('name', text(item?.name), 'text', { required: true, maxlength: '80' })),
-      field('Jenis', select('kind', [
+      field('Kategori', select('category', [
+        { value: 'support', label: 'Item Pendukung' },
+        { value: 'skin', label: 'Skin Karakter' },
+        { value: 'frame', label: 'Frame Avatar' },
+        { value: 'special', label: 'Paket Spesial' },
+      ], text(item?.category) || 'support')),
+      field('Jenis item', select('kind', [
+        { value: 'hint_reveal', label: 'Lampu Petunjuk (hint)' },
         { value: 'heart_potion', label: 'Heart potion' },
         { value: 'streak_freeze', label: 'Streak freeze' },
-      ], text(item?.kind))),
-      field('Harga Koin', input('priceCoins', typeof item?.priceCoins === 'number' ? item.priceCoins : 0, 'number', { min: '0' })),
-      field('Batas tumpuk', input('maxStack', typeof item?.maxStack === 'number' ? item.maxStack : 1, 'number', { min: '1', max: '20' })),
-      field('Ikon bawaan', input('icon', text(item?.icon) || 'bag'), 'Dipakai bila foto tidak ada atau gagal dimuat.'),
-      field('Urutan', input('sortOrder', typeof item?.sortOrder === 'number' ? item.sortOrder : 0, 'number', { min: '0' })),
+        { value: 'heart_shield', label: 'Heart Shield (pelindung nyawa)' },
+      ], text(item?.kind) || 'hint_reveal')),
+      field('Tipe efek', select('effectType', [
+        { value: '', label: 'Tanpa efek' },
+        { value: 'hint_reveal_answer', label: 'hint_reveal_answer (buka jawaban)' },
+        { value: 'shield_wrong_answer', label: 'shield_wrong_answer (lindungi satu jawaban salah)' },
+      ], text(item?.effectType)), 'Hanya tipe efek yang sudah didukung mesin game yang bisa dipakai.'),
+      field('Mata uang', select('currency', [
+        { value: 'coins', label: 'Koin' },
+        { value: 'diamonds', label: 'Diamond' },
+      ], text(item?.currency) || 'coins')),
+      field('Harga Koin', input('priceCoins', numValue('priceCoins'), 'number', { min: '0' })),
+      field('Harga Diamond', input('priceDiamonds', numValue('priceDiamonds'), 'number', { min: '0' })),
+      field('Batas tumpuk', input('maxStack', numValue('maxStack', 1), 'number', { min: '1', max: '20' })),
+      field('Jumlah hadiah event', input('eventRewardQuantity', numValue('eventRewardQuantity', 3), 'number', { min: '1', max: '99' })),
+      field('Penggunaan per item', input('usesPerItem', numValue('usesPerItem', 1), 'number', { min: '1', max: '99' })),
+      field('Ikon bawaan', input('icon', text(item?.icon) || 'bulb'), 'Dipakai bila foto tidak ada atau gagal dimuat.'),
+      field('Urutan', input('sortOrder', numValue('sortOrder'), 'number', { min: '0' })),
       field('Deskripsi', textarea('description', text(item?.description), 3)),
-      checkbox('isActive', typeof item?.isActive === 'boolean' ? item.isActive : true, 'Tersedia di toko'),
+      checkbox('isActive', typeof item?.isActive === 'boolean' ? item.isActive : true, 'Aktif di katalog'),
+      checkbox('isShopVisible', typeof item?.isShopVisible === 'boolean' ? item.isShopVisible : true, 'Dijual di Toko Lentera'),
+      checkbox('isEventReward', typeof item?.isEventReward === 'boolean' ? item.isEventReward : false, 'Bisa dipilih sebagai hadiah event'),
+      checkbox('isUsableInGameplay', typeof item?.isUsableInGameplay === 'boolean' ? item.isUsableInGameplay : true, 'Bisa digunakan saat gameplay'),
+      checkbox('isConsumable', typeof item?.isConsumable === 'boolean' ? item.isConsumable : true, 'Sekali pakai (jumlah berkurang saat digunakan)'),
     ]),
     adminFormField('Kategori Rarity Produk', rarityPicker(item?.rarity), 'Warna card mengikuti kategori ini secara otomatis.'),
     photo.element,
@@ -353,8 +392,8 @@ function openShopItemEditor(
   ]);
 
   openDialog({
-    title: `${item ? 'Edit' : 'Tambah'} Toko`,
-    subtitle: 'Rarity mengatur tampilan card. Foto disimpan permanen dan dipakai di halaman Toko.',
+    title: `${item ? 'Edit' : 'Tambah'} Item`,
+    subtitle: 'Satu katalog ini dipakai Toko, Tas, slot gameplay, dan hadiah event.',
     content,
     submitLabel: 'Simpan',
     onSubmit: async (form) => {
@@ -373,12 +412,22 @@ function openShopItemEditor(
         slug: valueOf(data, 'slug'),
         name: valueOf(data, 'name'),
         kind: valueOf(data, 'kind'),
+        category: valueOf(data, 'category'),
+        effectType: valueOf(data, 'effectType'),
+        currency: valueOf(data, 'currency'),
         priceCoins: numOf(data, 'priceCoins'),
+        priceDiamonds: numOf(data, 'priceDiamonds'),
         maxStack: numOf(data, 'maxStack'),
+        eventRewardQuantity: numOf(data, 'eventRewardQuantity'),
+        usesPerItem: numOf(data, 'usesPerItem'),
         icon: valueOf(data, 'icon'),
         sortOrder: numOf(data, 'sortOrder'),
         description: valueOf(data, 'description'),
         isActive: boolOf(data, 'isActive'),
+        isShopVisible: boolOf(data, 'isShopVisible'),
+        isEventReward: boolOf(data, 'isEventReward'),
+        isUsableInGameplay: boolOf(data, 'isUsableInGameplay'),
+        isConsumable: boolOf(data, 'isConsumable'),
         rarity: valueOf(data, 'rarity'),
         imageUrl: uploaded?.url ?? currentUrl,
         imagePath: uploaded?.path ?? currentPath,
@@ -389,7 +438,7 @@ function openShopItemEditor(
       }
 
       try {
-        await adminService.saveShopItem(payload as Json, reason);
+        await adminService.saveItem(payload as Json, reason);
       } catch (error) {
         if (uploaded) {
           await adminService.removeProductImage(uploaded.path).catch(() => undefined);
@@ -401,7 +450,7 @@ function openShopItemEditor(
       if (currentPath && currentPath !== nextPath) {
         await adminService.removeProductImage(currentPath).catch(() => undefined);
       }
-      showToast('Item toko tersimpan.', 'success');
+      showToast('Item katalog tersimpan.', 'success');
       onDone();
     },
   });
@@ -411,6 +460,7 @@ function openCatalogEditor(
   config: CatalogConfig,
   item: Record<string, unknown> | null,
   onDone: () => void,
+  items: Record<string, unknown>[] = [],
 ): void {
   const fields: HTMLElement[] = [];
   for (const definition of config.fields) {
@@ -429,6 +479,35 @@ function openCatalogEditor(
       fields.push(field(definition.label, input(definition.key, value, type, { required: definition.required ?? false }), definition.hint));
     }
   }
+  if (config.kind === 'event') {
+    fields.push(
+      field(
+        'Item hadiah event',
+        select(
+          'rewardItemId',
+          [
+            { value: '', label: 'Tanpa item' },
+            ...items
+              .filter((entry) => entry.isEventReward && entry.isActive && !entry.archivedAt)
+              .map((entry) => ({
+                value: String(entry.id ?? ''),
+                label: String(entry.name ?? 'Item'),
+              })),
+          ],
+          text(item?.rewardItemId),
+        ),
+        'Item diambil dari katalog Item & Bantuan yang sama dengan toko dan tas.',
+      ),
+      field(
+        'Jumlah item hadiah',
+        input('rewardItemQuantity', Number(item?.rewardItemQuantity ?? 1), 'number', {
+          min: '1',
+          max: '99',
+        }),
+      ),
+    );
+  }
+
   const content = el('div', {}, [
     item?.id ? el('input', { attrs: { type: 'hidden', name: 'id', value: String(item.id) } }) : null,
     config.kind === 'player_level' || config.kind === 'streak_milestone' || config.kind === 'league_tier'
@@ -455,7 +534,19 @@ function openCatalogEditor(
         else if (definition.type === 'datetime') payload[definition.key] = new Date(valueOf(data, definition.key)).toISOString();
         else payload[definition.key] = valueOf(data, definition.key);
       }
-      await adminService.saveGameCatalog(config.kind, payload as Json, reason);
+      const saved = await adminService.saveGameCatalog(config.kind, payload as Json, reason);
+      if (config.kind === 'event') {
+        const eventId = String(saved.id ?? item?.id ?? '');
+        if (eventId) {
+          const rewardItemId = valueOf(data, 'rewardItemId');
+          await adminService.setEventReward(
+            eventId,
+            rewardItemId || null,
+            numOf(data, 'rewardItemQuantity') || 1,
+            reason,
+          );
+        }
+      }
       showToast('Katalog gamifikasi tersimpan.', 'success');
       onDone();
     },
@@ -762,14 +853,106 @@ async function diamondPanel(
   }
 }
 
-function catalogTable(config: CatalogConfig, items: Record<string, unknown>[], onDone: () => void): HTMLElement {
+function itemDistributionPanel(
+  items: Record<string, unknown>[],
+  onDone: () => void,
+): HTMLElement {
+  const username = input('username', '', 'text', {
+    required: true,
+    placeholder: 'username pemain',
+  });
+  const item = select(
+    'itemId',
+    items
+      .filter((entry) => !entry.archivedAt)
+      .map((entry) => ({ value: String(entry.id ?? ''), label: String(entry.name ?? 'Item') })),
+  );
+  const quantity = input('quantity', 1, 'number', { min: '1', max: '99' });
+  const reason = input('reason', 'Penyesuaian item oleh admin', 'text', {
+    minlength: '3',
+    maxlength: '160',
+  });
+  const feedback = el('p', {
+    class: 'form-hint',
+    attrs: { role: 'status', 'aria-live': 'polite' },
+  });
+
+  const submit = async (direction: 1 | -1): Promise<void> => {
+    const amount = Number(quantity.value);
+    if (!username.value.trim()) {
+      feedback.textContent = 'Isi username pemain tujuan.';
+      username.focus();
+      return;
+    }
+    if (!item.value) {
+      feedback.textContent = 'Pilih item yang akan diberikan.';
+      return;
+    }
+    if (!Number.isInteger(amount) || amount < 1 || amount > 99) {
+      feedback.textContent = 'Jumlah harus angka bulat 1–99.';
+      quantity.focus();
+      return;
+    }
+    feedback.textContent = direction > 0 ? 'Menambahkan item…' : 'Mengurangi item…';
+    try {
+      const result = await adminService.distributeItem(
+        username.value.trim(),
+        item.value,
+        amount * direction,
+        reason.value.trim() || 'Penyesuaian item oleh admin',
+      );
+      feedback.textContent = `Selesai. Sisa ${String(result.quantity ?? 0)} item pada ${
+        String(result.username ?? username.value.trim())
+      }.`;
+      showToast('Distribusi item tersimpan.', 'success');
+      onDone();
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : 'Distribusi item gagal.';
+    }
+  };
+
+  return panel(
+    'Distribusi Item',
+    'Beri atau kurangi item pada tas pemain. Semua perubahan masuk ke inventori dan audit log.',
+    [
+      formGrid([
+        field('Username pemain', username, 'Username unik pemain, bukan nama tampilan.'),
+        field('Item', item),
+        field('Jumlah', quantity),
+        field('Alasan', reason, 'Wajib untuk audit log.'),
+      ]),
+      feedback,
+      el('div', { class: 'admin-panel__actions' }, [
+        button('Beri Item', 'plus', () => void submit(1), 'primary'),
+        button('Kurangi', 'trash', () => void submit(-1), 'danger'),
+      ]),
+    ],
+  );
+}
+
+function catalogTable(
+  config: CatalogConfig,
+  items: Record<string, unknown>[],
+  onDone: () => void,
+  shopItems: Record<string, unknown>[] = [],
+): HTMLElement {
   if (items.length === 0) return el('p', { class: 'form-hint', text: 'Belum ada data pada katalog ini.' });
   return table(
     [...config.columns.map((column) => column.label), 'Aksi'],
     items.map((item) => [
       ...config.columns.map((column) => {
         const value = item[column.key];
-        if (column.key === 'isActive') return badge(text(value), value ? 'ok' : 'muted');
+        if (column.key === 'isActive' || column.key === 'isShopVisible' || column.key === 'isEventReward') {
+          return badge(text(value), value ? 'ok' : 'muted');
+        }
+        if (column.key === 'icon') {
+          const iconValue = String(value || 'bag');
+          return el('span', {
+            class: 'admin-item-icon',
+            html: art[iconValue] ?? art.bag ?? '',
+            attrs: { title: iconValue },
+          });
+        }
         if (column.key === 'accent') {
           return el('span', { class: 'admin-color' }, [
             el('span', { class: 'admin-color__dot', attrs: { style: `background:${String(value ?? '#ccc')}` } }),
@@ -778,11 +961,46 @@ function catalogTable(config: CatalogConfig, items: Record<string, unknown>[], o
         }
         return column.render ? column.render(value, item) : text(value);
       }),
-      button('Edit', 'settings', () =>
-        config.kind === 'shop_item'
-          ? openShopItemEditor(item, onDone)
-          : openCatalogEditor(config, item, onDone),
-      ),
+      ...(config.kind === 'shop_item'
+        ? [
+            button('Edit', 'settings', () => openShopItemEditor(item, onDone)),
+            ...(item.isActive
+              ? [
+                  button(
+                    'Nonaktifkan',
+                    'trash',
+                    () => {
+                      void adminService
+                        .saveItem(
+                          { ...item, isActive: false, isShopVisible: false } as Json,
+                          'Item dinonaktifkan dari katalog',
+                        )
+                        .then(() => {
+                          showToast('Item dinonaktifkan. Riwayat inventori tetap aman.', 'success');
+                          onDone();
+                        })
+                        .catch((error: unknown) => {
+                          showToast(
+                            error instanceof Error ? error.message : 'Item gagal dinonaktifkan.',
+                            'error',
+                          );
+                        });
+                    },
+                    'danger',
+                  ),
+                ]
+              : []),
+          ]
+        : [
+            button('Edit', 'settings', () =>
+              openCatalogEditor(
+                config,
+                item,
+                onDone,
+                config.kind === 'event' ? shopItems : [],
+              ),
+            ),
+          ]),
     ]),
   );
 }
@@ -791,6 +1009,15 @@ export async function renderGamification(ctx: AdminSectionContext): Promise<void
   ctx.root.replaceChildren(loading('Memuat katalog gamifikasi…'));
   try {
     const data = await adminService.getGamification();
+    const itemCatalog = await adminService.getItems().catch(() => ({ items: [], events: [] }));
+    data.shopItems = itemCatalog.items;
+    const rewardByEvent = new Map(
+      itemCatalog.events.map((entry) => [String(entry.id ?? ''), entry]),
+    );
+    data.events = data.events.map((entry) => ({
+      ...entry,
+      ...(rewardByEvent.get(String(entry.id ?? '')) ?? {}),
+    }));
     const slot = el('div', {});
     const tabs = el('div', { class: 'admin-tabs' });
     let active = CONFIGS.find((candidate) => candidate.kind === lastCatalogKind)?.kind ?? CONFIGS[0]!.kind;
@@ -825,14 +1052,22 @@ export async function renderGamification(ctx: AdminSectionContext): Promise<void
       const rows = Array.isArray(items) ? (items as Record<string, unknown>[]) : [];
       slot.replaceChildren(
         panel(config.label, 'Katalog yang dibaca langsung oleh mesin game.', [
-          catalogTable(config, rows, () => void renderGamification(ctx)),
+          catalogTable(config, rows, () => void renderGamification(ctx), data.shopItems),
         ], [
           button('Tambah', 'plus', () =>
             config.kind === 'shop_item'
               ? openShopItemEditor(null, () => void renderGamification(ctx))
-              : openCatalogEditor(config, null, () => void renderGamification(ctx)),
+              : openCatalogEditor(
+                  config,
+                  null,
+                  () => void renderGamification(ctx),
+                  data.shopItems,
+                ),
           'primary'),
         ]),
+        ...(config.kind === 'shop_item'
+          ? [itemDistributionPanel(rows, () => void renderGamification(ctx))]
+          : []),
       );
     };
 

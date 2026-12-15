@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AuthError } from '@supabase/supabase-js';
-import { mapAuthError } from '../../frontend/src/services/authErrors';
+import { mapAuthError, type AuthLikeError } from '../../frontend/src/services/authErrors';
 
-function authError(message: string, code = ''): AuthError {
-  return { name: 'AuthApiError', message, status: 400, code } as unknown as AuthError;
+function authError(message: string, code = ''): AuthLikeError {
+  return { message, code };
 }
 
 describe('mapAuthError', () => {

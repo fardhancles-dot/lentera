@@ -201,7 +201,7 @@ export const contentService = {
         applyBranding(settings);
         this._loaded = true;
       } catch (error) {
-        // Unconfigured Supabase or offline boot: keep build-time defaults.
+        // Backend belum siap atau offline saat boot: pakai nilai bawaan build.
         console.warn('[content] public site content unavailable', error);
         this._settings = DEFAULT_SETTINGS;
         this._pages = [];

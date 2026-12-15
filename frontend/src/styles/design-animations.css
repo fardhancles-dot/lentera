@@ -1,0 +1,113 @@
+/* Siklus 18 dtk: membaca + balik halaman -> melihat pengguna -> menyapa -> kembali membaca */
+.mascot{--t:18s;aspect-ratio:300/376}
+.mascot svg{width:100%;height:100%;overflow:visible}
+.mascot svg *{transform-box:view-box}
+.m-body{transform-origin:150px 300px;animation:bob 5.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.6deg)}50%{transform:translateY(-12px) rotate(1.6deg)}}
+/* efek terbang: bayangan di bawah buku + angin dan partikel tipis */
+.m-shadow{transform-origin:150px 362px;animation:shd 5.2s ease-in-out infinite}
+@keyframes shd{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}
+.m-wind path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
+.m-wind *{opacity:0;animation:wind 3.8s ease-in-out infinite}.m-wind .w2{animation-delay:-1.3s}.m-wind .w3{animation-delay:-2.5s}
+@keyframes wind{0%{opacity:0;transform:translateX(16px)}30%{opacity:.8}100%{opacity:0;transform:translateX(-26px)}}
+.m-head{transform-origin:150px 175px;animation:head var(--t) ease-in-out infinite}
+@keyframes head{0%,36%{transform:translateY(8px) rotate(4deg)}44%{transform:translateY(-3px) rotate(0)}
+ 50%,66%{transform:translateY(-3px) rotate(-4deg)}58%,72%{transform:translateY(-3px) rotate(3deg)}
+ 78%{transform:translateY(-2px) rotate(0)}86%,100%{transform:translateY(8px) rotate(4deg)}}
+.m-gaze{animation:gaze var(--t) ease-in-out infinite}
+@keyframes gaze{0%,32%{transform:translate(0,9px)}36%{transform:translate(-4px,8px)}40%{transform:translate(0,-1px)}
+ 46%,76%{transform:translate(0,0)}86%,100%{transform:translate(0,9px)}}
+.m-blink{transform-origin:150px 120px;animation:blink 4.6s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.m-smile{animation:ms var(--t) infinite}.m-grin{opacity:0;animation:mg var(--t) infinite}
+@keyframes ms{0%,42%{opacity:1}46%,76%{opacity:0}80%,100%{opacity:1}}
+@keyframes mg{0%,42%{opacity:0}46%,76%{opacity:1}80%,100%{opacity:0}}
+/* buku turun sedikit saat karakter melambai */
+.m-book{transform-origin:150px 300px;animation:book var(--t) ease-in-out infinite}
+@keyframes book{0%,40%{transform:none}48%,76%{transform:translateY(14px) rotate(-3deg)}84%,100%{transform:none}}
+/* tangan kanan: menyentuh halaman saat membalik, melambai saat menyapa */
+.m-arm{transform-origin:224px 226px;animation:arm var(--t) ease-in-out infinite}
+@keyframes arm{0%,7%,12%,18%,23%,29%,34%,44%,88%,94%,100%{transform:rotate(0)}
+ 9%,20%,31%,91%{transform:rotate(-12deg)}
+ 50%,78%{transform:rotate(-112deg)}54%,62%{transform:rotate(-100deg)}58%,66%{transform:rotate(-126deg)}70%{transform:rotate(-104deg)}}
+/* bentuk halaman (melengkung di punggung buku) dianimasikan di SVG; CSS hanya memunculkan/menyembunyikan */
+.m-page{opacity:0;animation:pgf var(--t) ease-in-out infinite}
+@keyframes pgf{0%,6%,17%,28%,88%{opacity:0}6.7%,17.7%,28.7%,88.7%,11.6%,22.6%,33.6%,93.6%{opacity:1}12.2%,23.2%,34.2%,94.2%,100%{opacity:0}}
+/* daun kecil yang terbawa angin dari tumpukan buku */
+.mascot svg .lf{opacity:0;transform-box:fill-box;transform-origin:center;animation:leaf 4.8s ease-in-out infinite}
+.mascot svg .lf.l2{animation-delay:-1.1s;animation-duration:5.4s}.mascot svg .lf.l3{animation-delay:-2.3s}
+.mascot svg .lf.l4{animation:leafr 5s ease-in-out -.7s infinite}.mascot svg .lf.l5{animation:leafr 5.6s ease-in-out -2.9s infinite}
+@keyframes leaf{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}55%{transform:translate(-30px,-14px) rotate(130deg)}100%{opacity:0;transform:translate(-68px,-36px) rotate(270deg)}}
+@keyframes leafr{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}55%{transform:translate(28px,-12px) rotate(-130deg)}100%{opacity:0;transform:translate(62px,-34px) rotate(-260deg)}}
+/* ===== Maskot halaman Latihan: membaca sambil tersenyum, lalu menutup buku (siklus 14 dtk) ===== */
+.mascot.practice{--t:14s}
+.practice .m-book,.practice .m-arm{animation:none}
+.practice .m-head{animation:phead var(--t) ease-in-out infinite}
+.practice .m-gaze{animation:pgaze var(--t) ease-in-out infinite}
+.practice .m-smile{animation:psm var(--t) infinite}.practice .m-grin{animation:pgr var(--t) infinite}
+.practice .bk-cl,.practice .bk-cr{transform-origin:150px 240px}
+.practice .bk-cl{animation:pcl var(--t) ease-in-out infinite}.practice .bk-cr{animation:pcr var(--t) ease-in-out infinite}
+.practice .hd-l,.practice .arm-l{animation:phl var(--t) ease-in-out infinite}.practice .hd-r,.practice .arm-r{animation:phr var(--t) ease-in-out infinite}
+.practice .bk-sl,.practice .bk-sr,.practice .bk-th,.practice .bk-fi{animation:pfo var(--t) ease-in-out infinite}
+.practice .bk-th2{opacity:0;animation:pfi var(--t) ease-in-out infinite}
+@keyframes phead{0%,40%,72%,100%{transform:translateY(8px) rotate(4deg)}50%,65%{transform:translateY(-3px) rotate(0)}55%{transform:translateY(-3px) rotate(-4deg)}60%{transform:translateY(-3px) rotate(3deg)}}
+@keyframes pgaze{0%,100%{transform:translate(-4px,9px)}9%{transform:translate(4px,9px)}13%{transform:translate(-4px,10px)}22%{transform:translate(4px,9px)}26%{transform:translate(-4px,10px)}34%,44%{transform:translate(0,9px)}50%,62%{transform:translate(0,0)}70%{transform:translate(-4px,9px)}82%{transform:translate(4px,9px)}91%{transform:translate(-4px,10px)}}
+@keyframes psm{0%,50%{opacity:1}54%,62%{opacity:0}66%,100%{opacity:1}}
+@keyframes pgr{0%,50%{opacity:0}54%,62%{opacity:1}66%,100%{opacity:0}}
+@keyframes pcl{0%,36%,76%,100%{transform:scaleX(1) skewY(0deg)}46%,66%{transform:scaleX(.5) skewY(-17.1deg)}}
+@keyframes pcr{0%,36%,76%,100%{transform:scaleX(1) skewY(0deg)}46%,66%{transform:scaleX(.5) skewY(17.1deg)}}
+@keyframes phl{0%,36%,76%,100%{transform:translateX(0)}46%,66%{transform:translateX(52px)}}
+@keyframes phr{0%,36%,76%,100%{transform:translateX(0)}46%,66%{transform:translateX(-52px)}}
+@keyframes pfo{0%,36%,76%,100%{opacity:1}42%,70%{opacity:0}}
+@keyframes pfi{0%,36%,76%,100%{opacity:0}42%,70%{opacity:1}}
+/* ===== Maskot Toko: memegang peti emas terbuka berisi koin; koin besar bersinar ===== */
+.shop .m-book,.shop .m-arm{animation:none}
+.shop .m-head{animation:shhead 6s ease-in-out infinite}
+.shop .m-gaze{animation:shgaze 8s ease-in-out infinite}
+.shop .m-smile{opacity:0;animation:none}.shop .m-grin{opacity:1;animation:none}
+.shop .sh-pile{animation:shpile 2.6s ease-in-out infinite}
+.shop .sh-coin{animation:shfloat 3.2s ease-in-out infinite}
+.mascot svg .sh-spin,.mascot svg .sh-glow{transform-box:fill-box;transform-origin:center}
+.shop .sh-spin{animation:shspin 3.6s ease-in-out infinite}.shop .sh-glow{animation:shglow 2s ease-in-out infinite}
+.shop .sh-shine{animation:shshine 3.6s linear infinite}
+.mascot svg .sp{transform-box:fill-box;transform-origin:center;opacity:0;animation:twk 2.2s ease-in-out infinite}
+.mascot svg .sp.s2{animation-delay:-.7s}.mascot svg .sp.s3{animation-delay:-1.4s}.mascot svg .sp.s4{animation-delay:-1.9s;animation-duration:2.6s}
+@keyframes shhead{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes shgaze{0%,22%,70%,100%{transform:translate(0,0)}30%,56%{transform:translate(-6px,2px)}}
+@keyframes shpile{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes shfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes shspin{0%,40%,100%{transform:scaleX(1)}55%{transform:scaleX(.15)}70%{transform:scaleX(1)}}
+@keyframes shglow{0%,100%{transform:scale(.88);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+@keyframes shshine{0%,45%{transform:translateX(-60px)}75%,100%{transform:translateX(60px)}}
+@keyframes twk{0%,100%{opacity:0;transform:scale(0) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+/* ===== Maskot Misi: memegang bendera yang berkibar (bentuk kain dianimasikan di SVG) ===== */
+.flag .m-book,.flag .m-arm{animation:none}
+.flag .m-gaze{animation:none}
+.flag .m-smile{opacity:0;animation:none}.flag .m-grin{opacity:1;animation:none}
+.flag .m-head{animation:flhead 5s ease-in-out infinite}
+.flag .fl-pole{transform-origin:46px 262px;animation:flsway 3.4s ease-in-out infinite}
+@keyframes flhead{0%,100%{transform:translateY(0) rotate(2deg)}50%{transform:translateY(-3px) rotate(-2deg)}}
+@keyframes flsway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(3deg)}}
+/* ===== Maskot Profil: melambai dari belakang kartu ===== */
+.wave .m-book,.wave .m-arm,.wave .m-gaze{animation:none}
+.wave .m-body{transform-origin:150px 250px;animation:wbob 3.2s ease-in-out infinite}
+.wave .m-smile{opacity:0;animation:none}.wave .m-grin{opacity:1;animation:none}
+.wave .m-head{animation:whead 2.8s ease-in-out infinite}
+.wave .wv{transform-origin:84px 236px;animation:wwave 1.4s ease-in-out infinite}
+@keyframes wbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes whead{0%,100%{transform:translateY(0) rotate(2deg)}50%{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes wwave{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+/* ===== Maskot Tas: mengintip dari kiri, kepala miring, senyum tertutup, melambai ke kanan ===== */
+.peek .m-smile{opacity:1}.peek .m-grin{opacity:0}
+.peek .m-head{animation:pkhead 3s ease-in-out infinite}
+.peek .wv{animation-duration:1.6s}
+@keyframes pkhead{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-2px) rotate(-3deg)}}
+/* ===== Maskot Leaderboard: bermahkota, mengedip sebelah, tinju terangkat ===== */
+.cheer .m-smile{opacity:0}.cheer .m-grin{opacity:1}
+.cheer .m-head{animation:chhead 2.4s ease-in-out infinite}
+.cheer .wv{animation:chpump 1.1s ease-in-out infinite}
+@keyframes chhead{0%,100%{transform:translateY(0) rotate(3deg)}50%{transform:translateY(-3px) rotate(-1deg)}}
+@keyframes chpump{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-9deg)}}
+@keyframes lbglow{0%,100%{opacity:.7;transform:translateX(-50%) scale(.96)}50%{opacity:1;transform:translateX(-50%) scale(1.04)}}
+@keyframes lbfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.m-head{transform:translateY(4px)}}

@@ -9,11 +9,14 @@ function item(patch: Partial<InventoryItem>): InventoryItem {
     name: 'Item',
     description: 'Deskripsi item.',
     kind: 'heart_potion',
+    category: 'support',
+    effectType: null,
     quantity: 1,
     maxStack: 3,
     icon: 'heart',
     rarity: 'common',
     imageUrl: null,
+    slot: null,
     ...patch,
   };
 }

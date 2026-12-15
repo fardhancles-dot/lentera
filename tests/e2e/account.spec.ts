@@ -6,7 +6,8 @@ test('profile and settings save and persist after reload', async ({ page }) => {
   const session = await login(page);
   test.skip(!session.ok, session.ok ? '' : session.reason);
 
-  await page.goto('/profile');
+  // Profil desain baru menampilkan identitas; formulir edit ada di /profile/edit.
+  await page.goto('/profile/edit');
   const displayName = page.locator('input[name="displayName"]');
   await expect(displayName).toBeVisible({ timeout: 30_000 });
   const originalName = await displayName.inputValue();
@@ -16,14 +17,14 @@ test('profile and settings save and persist after reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
   await expect(page.locator('.toast')).toContainText('Profil berhasil disimpan');
 
-  await page.reload();
+  await page.goto('/profile/edit');
   await expect(page.locator('input[name="displayName"]')).toHaveValue(temporaryName);
 
   // Restore the QA profile so repeated runs do not pile up changes.
   await page.locator('input[name="displayName"]').fill(originalName);
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
   await expect(page.locator('.toast')).toContainText('Profil berhasil disimpan');
-  await page.reload();
+  await page.goto('/profile/edit');
   await expect(page.locator('input[name="displayName"]')).toHaveValue(originalName);
 
   await page.goto('/settings');

@@ -410,7 +410,7 @@ export type ShopItemRow = {
   slug: string;
   name: string;
   description: string;
-  kind: 'heart_potion' | 'streak_freeze';
+  kind: 'heart_potion' | 'streak_freeze' | 'heart_shield';
   price_coins: number;
   max_stack: number;
   icon: string;
@@ -996,6 +996,69 @@ export type Database = {
       };
       get_my_inventory: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_quick_items: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      set_quick_item: {
+        Args: { p_slot: number; p_item_id: string };
+        Returns: Json;
+      };
+      clear_quick_item: {
+        Args: { p_slot: number };
+        Returns: Json;
+      };
+      use_hint_item: {
+        Args: {
+          p_item_id: string;
+          p_context_type: string;
+          p_context_id: string;
+          p_question_id: string;
+        };
+        Returns: Json;
+      };
+      activate_heart_shield: {
+        Args: {
+          p_item_id: string;
+          p_attempt_id: string;
+          p_question_id: string;
+        };
+        Returns: Json;
+      };
+      get_heart_shield_status: {
+        Args: { p_attempt_id: string };
+        Returns: Json;
+      };
+      cancel_heart_shield: {
+        Args: { p_activation_id: string };
+        Returns: Json;
+      };
+      admin_get_items: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      admin_save_item: {
+        Args: { p_payload: Json; p_reason?: string };
+        Returns: Json;
+      };
+      admin_set_event_reward: {
+        Args: {
+          p_event_id: string;
+          p_item_id: string | null;
+          p_quantity: number;
+          p_reason?: string;
+        };
+        Returns: Json;
+      };
+      admin_distribute_item: {
+        Args: {
+          p_username: string;
+          p_item_id: string;
+          p_delta: number;
+          p_reason?: string;
+        };
         Returns: Json;
       };
       use_inventory_item: {

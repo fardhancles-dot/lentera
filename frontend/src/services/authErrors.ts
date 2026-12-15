@@ -1,4 +1,7 @@
-import type { AuthError } from '@supabase/supabase-js';
+export interface AuthLikeError {
+  code?: string;
+  message?: string;
+}
 
 const CODE_MESSAGES: Record<string, string> = {
   invalid_credentials: 'Email atau password salah. Periksa kembali lalu coba lagi.',
@@ -17,13 +20,15 @@ const CODE_MESSAGES: Record<string, string> = {
   flow_state_not_found: 'Tautan tidak valid atau sudah dipakai. Minta tautan baru.',
   session_not_found: 'Sesi tidak ditemukan. Silakan masuk kembali.',
   validation_failed: 'Data yang dikirim belum valid. Periksa kembali isian Anda.',
+  email_address_invalid: 'Format email tidak valid. Periksa kembali.',
+  weak_password_length: 'Password minimal 6 karakter.',
 };
 
-export function mapAuthError(error: AuthError | null | undefined): string {
+export function mapAuthError(error: AuthLikeError | null | undefined): string {
   if (!error) return 'Terjadi kesalahan. Coba lagi.';
 
   const message = error.message ?? '';
-  const code = (error as AuthError & { code?: string }).code ?? '';
+  const code = error.code ?? '';
 
   if (CODE_MESSAGES[code]) return CODE_MESSAGES[code]!;
 
@@ -33,7 +38,7 @@ export function mapAuthError(error: AuthError | null | undefined): string {
   if (/email not confirmed/i.test(message)) {
     return CODE_MESSAGES['email_not_confirmed']!;
   }
-  if (/user already registered|already been registered/i.test(message)) {
+  if (/user already registered|already been registered|already registered/i.test(message)) {
     return CODE_MESSAGES['user_already_exists']!;
   }
   if (/password should be at least|password is too short/i.test(message)) {
@@ -48,7 +53,7 @@ export function mapAuthError(error: AuthError | null | undefined): string {
   if (/for security purposes/i.test(message)) {
     return 'Demi keamanan, tunggu beberapa detik sebelum mencoba lagi.';
   }
-  if (/failed to fetch|network/i.test(message)) {
+  if (/failed to fetch|network|tidak dapat menghubungi server/i.test(message)) {
     return 'Tidak dapat menghubungi server. Periksa koneksi internet Anda.';
   }
 

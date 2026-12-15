@@ -1,11 +1,12 @@
 /**
- * GitHub Pages has no rewrite rules: a deep link such as
- * `/lentera/learn/ipa` would 404 instead of loading the SPA. Copying the built
- * index.html to 404.html lets Pages serve the app for those paths while the
- * router reads the original URL.
+ * GitHub Pages tidak punya rewrite: deep link seperti `/lentera/learn/ipa`
+ * akan 404, bukan memuat SPA. Menyalin index.html menjadi 404.html membuat
+ * Pages menyajikan aplikasi untuk path tersebut sementara router membaca URL asli.
  */
 import { copyFile, writeFile } from 'node:fs/promises';
 
-await copyFile('dist/index.html', 'dist/404.html');
-await writeFile('dist/.nojekyll', '');
-console.log('[pages] wrote dist/404.html and dist/.nojekyll');
+const dist = new URL('../frontend/dist/', import.meta.url);
+
+await copyFile(new URL('index.html', dist), new URL('404.html', dist));
+await writeFile(new URL('.nojekyll', dist), '');
+console.log('[pages] wrote frontend/dist/404.html and frontend/dist/.nojekyll');

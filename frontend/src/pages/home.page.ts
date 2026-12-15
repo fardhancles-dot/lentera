@@ -98,9 +98,9 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   /* ---------- Empat tombol utama ---------- */
   const menu = el('section', { class: 'menu' }, [
     menuButton('green', 'map', 'Buka Peta<br>Belajar', '/learn'),
-    menuButton('gold', 'trophy', 'Ranked', '/ranked'),
-    menuButton('violet', 'swords', 'Multiplayer', '/multiplayer'),
-    menuButton('blue', 'friends', 'With Friends', '/with-friends'),
+    menuButton('gold', 'trophy', 'Papan<br>Peringkat', '/leaderboard/xp'),
+    menuButton('violet', 'swords', 'Latihan<br>Soal', '/practice'),
+    menuButton('blue', 'friends', 'Teman', '/friends'),
   ]);
 
   /* ---------- Wallet (saldo asli) ---------- */

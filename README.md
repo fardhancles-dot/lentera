@@ -17,7 +17,9 @@ Maskot: **Kiko**, roh daun penjaga Lentera. Identitas, warna, dan teks brand ter
 > lulus, `test:sql` lulus semua, `verify:api` **20 lulus** di API live dan lokal, E2E
 > **11 lulus, 12 dilewati, 0 gagal** (yang dilewati butuh token uji valid dan akun kedua).
 > **Yang masih hanya tampilan atau belum ada:** `/ranked`, `/multiplayer`, `/with-friends`
-> (tombol pertandingan), `/leaderboard` (Leaderboard Rank), PWA/offline, AI, pembayaran.
+> (tombol pertandingan), PWA/offline, AI, pembayaran. Menu utama kini hanya menunjuk ke
+> fitur nyata; `Ranked`, `Multiplayer`, `With Friends`, dan `Leaderboard Rank` tidak
+> ditautkan dan hanya bisa dibuka lewat URL.
 > Rincian ada di **[docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md)** dan
 > **[docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md)**.
 
@@ -67,7 +69,7 @@ di **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 | Liga, leaderboard & event mingguan | **Implemented · Tested (SQL + API + E2E dua akun)** | 10 tier, grup mingguan maksimal 30 pemain, promosi 5 teratas, degradasi 5 terbawah bila minimal 10 pemain, hadiah `10 + tier × 5` Koin, leaderboard global/teman, event mingguan 100 XP → 25 Koin, dan klaim idempoten. |
 | Developer Dashboard | **Implemented · Tested (SQL + API + E2E)** | `/developer` staff-only: overview, pencarian pemain, Reward Center satu akun, broadcast maksimal 500 penerima, dan audit log append-only. E2E mengirim hadiah ke akun sementara dan memastikan pemain biasa ditolak. |
 | Admin CMS | **Implemented · Tested (SQL + API + E2E)** | `/admin` dengan 13 modul: kurikulum, bank soal, media, background, musik, gamifikasi (quest, achievement, item, level, streak, liga, event, Hearts, Diamond), website & pengumuman, pengguna & reward, sosial, analytics, audit & izin. |
-| Ranked, Multiplayer, With Friends, Leaderboard Rank | **UI-only** | Halaman dan tombol tersedia, tetapi belum ada sistem pertandingan, poin rank, atau matchmaking. Lihat `docs/UI_MIGRATION.md`. |
+| Ranked, Multiplayer, With Friends, Leaderboard Rank | **UI-only (tidak ditautkan)** | Halaman hanya desain dan tidak ditautkan dari menu utama. Tombol utama Beranda mengarah ke Belajar, Papan Peringkat XP (`/leaderboard/xp`), Latihan, dan Teman. Lihat `docs/UI_MIGRATION.md`. |
 | PWA / offline / AI / monetisasi | **Not implemented** | Direncanakan setelah gameplay stabil. |
 
 Legenda status: **Implemented** (kode ada), **Tested** (ada bukti eksekusi), **Configured**

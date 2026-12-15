@@ -46,8 +46,10 @@ interface NavItem {
 }
 
 /**
- * Urutan navigasi persis seperti desain: Beranda, Belajar, Latihan, Toko,
- * Misi, Profil, Tas, With Friends, Leaderboard, Lainnya.
+ * Urutan navigasi mengikuti desain: Beranda, Belajar, Latihan, Toko,
+ * Misi, Profil, Tas, Teman, Leaderboard (papan XP), Lainnya.
+ * Halaman Ranked, Multiplayer, dan With Friends belum punya sistem sehingga
+ * tidak ditautkan dari menu.
  */
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', href: '/app', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
@@ -66,7 +68,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     key: 'leaderboard',
-    href: '/leaderboard',
+    href: '/leaderboard/xp',
     label: 'Leaderboard',
     shortLabel: 'Leaderboard',
     icon: 'trophy',
@@ -109,7 +111,7 @@ const SIDEBAR_KEYS: readonly NavKey[] = [
   'quests',
   'profile',
   'inventory',
-  'withFriends',
+  'friends',
   'leaderboard',
 ];
 

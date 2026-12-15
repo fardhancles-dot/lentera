@@ -220,7 +220,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
       subtitle:
         'Teman terbentuk otomatis saat kalian saling Follow. Cari pemain, ikuti, dan lihat XP serta streak bersama.',
       actions: [
-        el('a', { class: 'btn btn--secondary btn--sm', attrs: { href: '/leaderboard' } }, [
+        el('a', { class: 'btn btn--secondary btn--sm', attrs: { href: '/leaderboard/xp' } }, [
           icon('trophy', 16),
           'Liga',
         ]),

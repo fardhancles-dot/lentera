@@ -137,8 +137,11 @@ service role setelah test.
    histori migration sudah disinkronkan lewat `--password` (54 file cocok).
 3. **Host Node permanen** — selesai: backend berjalan di Railway dan upload 6 MB sudah
    lulus. Sisa: uji batas 25 MB, lalu putuskan kapan backend Vercel lama dihapus.
-4. **Fitur kompetisi UI-only** — putuskan sistem pertandingan/rank untuk `/ranked`,
-   `/multiplayer`, `/with-friends`, `/leaderboard`, atau sembunyikan tombolnya sementara.
+4. **Fitur kompetisi UI-only** — tombol Ranked, Multiplayer, dan With Friends sudah
+   dilepas dari Beranda dan menu; `/leaderboard/xp` (liga/XP nyata) kini menjadi papan
+   utama yang ditautkan. `/ranked`, `/multiplayer`, `/with-friends`, dan `/leaderboard`
+   (Leaderboard Rank) masih ada sebagai halaman desain lewat URL. Sisa: putuskan sistem
+   pertandingan/rank nyata atau hapus halaman desainnya.
 5. **Fitur admin yang belum ada** — suspend/reset password (butuh Supabase Admin API),
    backup/restore.
 6. **Keamanan produksi** — header CSP di Vercel, rate limit bersama, log terstruktur.

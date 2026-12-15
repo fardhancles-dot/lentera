@@ -161,13 +161,13 @@ With Friends, Leaderboard, Lainnya.
 | Misi | `/quests` | `rewardsStore` quest + achievement (lama) |
 | Profil | `/profile` | akun + `playerStore` + `rewardsStore` + `socialService` |
 | Tas | `/inventory` | `rewardsStore` inventory + `useItem` (lama) |
-| With Friends | `/with-friends` | UI-only |
-| Leaderboard | `/leaderboard` | UI-only (Leaderboard Rank) |
+| With Friends | `/with-friends` | UI-only (tidak ditautkan dari menu) |
+| Leaderboard | `/leaderboard` | UI-only (Leaderboard Rank, tidak ditautkan dari menu) |
 | Lainnya → Teman | `/friends` | friends system (lama, utuh) |
 | Lainnya → Wallet | `/wallet` | wallet (lama, utuh) |
 | Lainnya → Kotak Masuk | `/inbox` | inbox (lama, utuh) |
 | Lainnya → Notifikasi | `/notifications` | `socialService` notifikasi (lama) |
-| Lainnya → Papan XP Mingguan | `/leaderboard/xp` | papan XP/liga lama (utuh) |
+| Sidebar → Leaderboard / Lainnya → Papan XP Mingguan | `/leaderboard/xp` | papan XP/liga utama (utuh) |
 | Lainnya → Pengaturan | `/settings` | settings (lama, utuh) |
 | Lainnya → Admin Dashboard | `/admin` | hanya staff, guard router tetap aktif |
 | Lainnya → Ganti Latar Foto | — | dihapus; background hanya diatur Admin CMS |
@@ -239,8 +239,14 @@ Leaderboard Rank:
 - Tidak ada algoritma rank, poin rank, promosi, atau degradasi.
 - Poin rank ditampilkan sebagai `—` / "Belum tersedia"; tidak ada papan
   peringkat berisi nama pemain palsu.
-- XP lama tidak dipakai sebagai poin rank. Papan XP/liga lama tetap ada dan
-  bisa dibuka di `/leaderboard/xp`.
+- XP lama tidak dipakai sebagai poin rank. Papan XP/liga lama tetap ada di
+  `/leaderboard/xp` dan sejak Paket 4A menjadi papan utama: menu sidebar
+  "Leaderboard", tombol "Papan Peringkat" di Beranda, dan tautan "Liga" di Teman
+  menunjuk ke `/leaderboard/xp`. Halaman `/leaderboard` (Leaderboard Rank) tidak
+  lagi ditautkan dari menu.
+- Tombol Ranked, Multiplayer, dan With Friends di Beranda sudah diganti dengan
+  Latihan, Teman, dan Papan Peringkat; ketiga halaman desain itu tidak lagi
+  ditautkan dari menu.
 - Blok "Ranked" di Profil juga hanya visual ("Belum tersedia"), mengikuti
   aturan yang sama.
 

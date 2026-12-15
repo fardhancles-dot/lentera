@@ -214,7 +214,7 @@ export const gameplayRoutes: RouteSpec[] = [
     tag: 'Hadiah',
     fn: 'set_quick_item',
     params: [
-      { from: 'path', key: 'slot', as: 'p_slot', type: 'integer', min: 1, max: 2 },
+      { from: 'path', key: 'slot', as: 'p_slot', type: 'integer', min: 1, max: 4 },
       { from: 'body', key: 'itemId', as: 'p_item_id', type: 'string', min: 1 },
     ],
   }),
@@ -225,7 +225,7 @@ export const gameplayRoutes: RouteSpec[] = [
     summary: 'Kosongkan slot item cepat',
     tag: 'Hadiah',
     fn: 'clear_quick_item',
-    params: [{ from: 'path', key: 'slot', as: 'p_slot', type: 'integer', min: 1, max: 2 }],
+    params: [{ from: 'path', key: 'slot', as: 'p_slot', type: 'integer', min: 1, max: 4 }],
   }),
 
   rpcRoute({

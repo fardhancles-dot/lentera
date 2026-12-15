@@ -2,11 +2,14 @@
 
 Database: PostgreSQL di Supabase. Migration ada di `backend/supabase/migrations/`.
 
-> **Status:** kelima belas migration sudah diterapkan ke project Supabase nyata
+> **Status:** migration sudah diterapkan ke project Supabase nyata
 > (`xvrnmxbrxhtzzavmrlvy`, region Singapura), termasuk perbaikan view katalog
 > `20261110150000_subject_overview_owner.sql`, migration sosial/liga
 > `20261111100000_social_league.sql`, dan migration Developer Dashboard
-> `20261111110000_developer_dashboard.sql` yang diterapkan lewat Management API. Smoke test
+> `20261111110000_developer_dashboard.sql` yang diterapkan lewat Management API.
+> Lima migration 28 November (item system, Heart Shield, profil teman, statistik latihan,
+> dan statistik profil publik) diterapkan ulang dan diverifikasi ke remote pada
+> **15 Desember 2026** — lihat bagian *Penerapan migration 28 November 2026*. Smoke test
 > PGlite (262 check) dan verifikasi API Supabase (83 check) lulus, termasuk Friends Quest,
 > progression/economy, reward/quest/achievement/toko, pertemanan, liga, event, notifikasi,
 > privasi profil, serta overview/pencarian/Reward Center/audit log staff. Pengujian UI
@@ -36,12 +39,51 @@ Database: PostgreSQL di Supabase. Migration ada di `backend/supabase/migrations/
 | `20261111100000_social_league.sql` | Pertemanan, notifikasi, 10 tier liga + grup/ hasil mingguan, leaderboard, event mingguan, privasi profil, RPC sosial, trigger XP liga, dan RLS. |
 | `20261111110000_developer_dashboard.sql` | `audit_logs` append-only, helper `log_audit`, overview/pencarian staff, Reward Center satu akun, broadcast notifikasi (maks. 500), dan RLS staff-only. |
 | `20261113100000_auto_levels.sql` | `learning_nodes.question_id` + `level_number`, backfill 8 level lama, RPC `admin_create_question_level`, start lesson memakai soal level, statistik katalog berbasis level. |
+| `20261128100000_friend_profile_view.sql` | `get_friend_profile` mengirim tanggal bergabung, ID akun, dan jumlah prestasi. |
+| `20261128110000_practice_stats.sql` | `get_my_mastery` menambahkan `averageScore` dari sesi latihan selesai. |
+| `20261128120000_public_profile_stats.sql` | Profil pemain dapat dibaca tanpa harus berteman; prestasi tetap mengikuti privasi. |
+| `20261128130000_item_system.sql` | Katalog item terpadu, `user_quick_items` (4 slot), `item_usage_log`, Lampu Petunjuk, RPC item/admin, dan hadiah item event. |
+| `20261128140000_heart_shield.sql` | Item Heart Shield, kolom `answer_attempts.shield_protected`/`shield_retry_allowed`, `heart_shield_activations`, RPC aktivasi/status/pembatalan, dan trigger akhir attempt. |
 | `20261129100000_pai_subject.sql` | Tab kategori `agama` dan validasi RPC admin yang ikut menerima `agama`. |
 | `20261130100000_pai_question_bank.sql` | Bank soal PAI 1.000 soal (generated): mapel `agama` → 3 jenjang → 100 materi → 100 lesson → 1.000 level; 600 pilihan ganda, 200 isian, 100 susun kata, 100 mencocokkan, 9 ilustrasi; mapel PAI karangan lama dinonaktifkan. |
 
 Seed dihasilkan dari `backend/supabase/seed/content/**/*.ts` dengan `npm run seed:build`. Jangan mengedit
 file seed secara manual; ubah sumber TypeScript lalu regenerasi. UUID bersifat deterministik
 sehingga seed aman dijalankan ulang (`on conflict do update`).
+
+## Penerapan migration 28 November 2026 (15 Desember 2026)
+
+Kelima migration berikut diterapkan ke project remote `xvrnmxbrxhtzzavmrlvy` dan
+diverifikasi ulang lewat koneksi database:
+
+1. `20261128100000_friend_profile_view.sql` — 3 statement, lulus.
+2. `20261128110000_practice_stats.sql` — 3 statement, lulus.
+3. `20261128120000_public_profile_stats.sql` — 3 statement, lulus.
+4. `20261128130000_item_system.sql` — objek sudah ada di remote. Saat diterapkan ulang,
+   statement constraint `shop_items_kind_check` yang lebih sempit ditolak karena baris
+   `kind = 'heart_shield'` sudah ada; dua statement pertama sudah berjalan, lalu 54 statement
+   sisanya diterapkan berurutan. Constraint final dipasang oleh migration Heart Shield.
+5. `20261128140000_heart_shield.sql` — 32 statement, lulus; `shop_items_kind_check`
+   kembali mencakup `heart_shield`.
+
+Catatan operasional:
+
+- `SUPABASE_ACCESS_TOKEN` di `.env` ditolak Management API (`401 Invalid access token`),
+  sehingga penerapan berjalan lewat fallback koneksi Postgres `scripts/apply-migration.mjs`
+  (pooler `aws-0-ap-southeast-1.pooler.supabase.com`). Perbarui token sebelum memakai jalur
+  Management API kembali.
+- `supabase_migrations.schema_migrations` masih berakhir di versi `20261125120000`.
+  Penerapan lewat skrip/koneksi database tidak menambah baris histori; objek migration
+  28–30 November sudah ada di remote tetapi riwayat CLI belum sinkron.
+- Verifikasi remote setelah penerapan: tabel `user_quick_items`, `item_usage_log`, dan
+  `heart_shield_activations` ada dengan RLS + policy masing-masing; constraint slot
+  `1–4`; kolom `shield_protected` dan `shield_retry_allowed` ada; empat item katalog
+  (`heart-potion`, `streak-freeze`, `lampu-petunjuk`, `heart-shield`) aktif dan terlihat di
+  toko; fungsi `get_friend_profile` (memuat `achievementsVisible`/`achievementList`),
+  `get_my_mastery` (memuat `averageScore`), `get_quick_items`, `set_quick_item`,
+  `clear_quick_item`, `use_hint_item`, `activate_heart_shield`, `get_heart_shield_status`,
+  `cancel_heart_shield`, dan trigger `lesson_attempts_cancel_heart_shields` tersedia.
+  Penerapan juga lolos verifikasi PAI (katalog agama 1004 level, 1004 lesson, 1004 soal).
 
 ## Tabel
 

@@ -144,6 +144,11 @@ slot pemain.
 
 ## 7. Keamanan dan audit
 
+Status penerapan (15 Desember 2026): migration `20261128130000_item_system.sql` dan
+`20261128140000_heart_shield.sql` sudah diterapkan dan diverifikasi di project Supabase
+remote `xvrnmxbrxhtzzavmrlvy` (fallback koneksi database). Detail verifikasi ada di
+[`DATABASE.md`](./DATABASE.md) bagian *Penerapan migration 28 November 2026*.
+
 - Item, harga, dan hadiah divalidasi di RPC server, bukan di frontend.
 - Pemain tidak bisa menulis inventori, slot, atau riwayat penggunaan secara
   langsung.

@@ -14,6 +14,7 @@
 | Login live | Playwright ke Vercel dan GitHub Pages | Login berhasil di kedua domain; Vercel 0 error konsol; GitHub Pages 1 error 404 dokumen deep link (perilaku `404.html` yang terdokumentasi). |
 | Histori migration | `supabase migration repair --status applied ...` lalu `migration list` | 7 migration 28–30 November ditandai applied; daftar lokal dan remote sekarang cocok (54 file). `SUPABASE_ACCESS_TOKEN` masih ditolak 401; perintah memakai `--password` dari `.env`. |
 | Backend Railway | `API_BASE_URL=https://lentera-api-production.up.railway.app/api/v1` + `verify-api-separation.mjs` | **20 lulus, 0 gagal**; health 200, docs 200. Login Vercel live setelah cutover berhasil dengan 0 error konsol; tab Event `/quests` dan tab With Friends tampil benar. |
+| Upload media lewat Railway | Uji API 6 MB ke bucket `content-media` lalu hapus file | **Lulus**: upload HTTP 200 (6.291.456 byte, 18 dtk), file publik terbaca 6.291.456 byte, hapus HTTP 200, URL mengembalikan 400 setelah propagasi. Batas 25 MB belum diuji. |
 | Verifikasi Supabase | `npm run verify:supabase` | Belum dijalankan ulang pada 16 Desember 2026. |
 
 ## Bukti eksekusi sebelumnya — 11 Desember 2026 (arsitektur terpisah)

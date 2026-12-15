@@ -298,8 +298,10 @@ Checklist langkah tersisa (deploy backend, env, penghubungan, verifikasi) ada di
 > - GitHub Pages belum di-deploy ulang setelah cutover karena commit belum di-push; workflow
 >   akan memakai URL Railway saat push berikutnya ke `main`.
 > - Backend Vercel lama (`lentera-api-ten.vercel.app`) masih hidup sebagai cadangan dan
->   belum dihapus. Batas body 4,5 MB tidak lagi berlaku pada backend Railway; upload media
->   besar lewat Railway belum diuji langsung.
+>   belum dihapus. Batas body 4,5 MB tidak lagi berlaku di Railway: uji upload 6 MB ke
+>   bucket `content-media` lewat Railway lulus 16 Desember 2026 (HTTP 200, file publik
+>   terbaca utuh 6.291.456 byte, lalu dihapus; URL mengembalikan 400 setelah propagasi).
+>   Upload 25 MB belum diuji.
 > - Biaya Railway: usage workspace masih $0 pada saat deploy (estimasi $0,0002); pantau
 >   billing di dashboard Railway.
 >

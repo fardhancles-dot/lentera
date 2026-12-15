@@ -48,7 +48,9 @@ produksi tanpa kredensial Supabase. Histori migration remote sudah disinkronkan 
 - `frontend/.env.local`, env Vercel (3 lingkungan), dan variabel GitHub Actions sudah
   diperbarui ke URL Railway; frontend Vercel di-deploy ulang dan login live berhasil dengan
   0 error konsol. Tab Event di `/quests` dan tab With Friends sudah diverifikasi di situs live.
-- Backend Vercel lama masih hidup sebagai cadangan; upload 25 MB lewat Railway belum diuji.
+- Backend Vercel lama masih hidup sebagai cadangan. Uji upload media 6 MB ke bucket
+  `content-media` lewat Railway lulus (HTTP 200, isi terbaca utuh, file uji dihapus).
+  Upload 25 MB belum diuji.
 
 ## Catatan historis Stage 8 (11 November 2026)
 
@@ -133,8 +135,8 @@ service role setelah test.
    12 E2E yang dilewati dapat berjalan, serta jalankan `npm run verify:supabase`.
 2. **Token Supabase** — `SUPABASE_ACCESS_TOKEN` di `.env` masih ditolak 401 Management API;
    histori migration sudah disinkronkan lewat `--password` (54 file cocok).
-3. **Host Node permanen** — selesai: backend berjalan di Railway. Sisa: uji upload media
-   25 MB, lalu putuskan kapan backend Vercel lama dihapus.
+3. **Host Node permanen** — selesai: backend berjalan di Railway dan upload 6 MB sudah
+   lulus. Sisa: uji batas 25 MB, lalu putuskan kapan backend Vercel lama dihapus.
 4. **Fitur kompetisi UI-only** — putuskan sistem pertandingan/rank untuk `/ranked`,
    `/multiplayer`, `/with-friends`, `/leaderboard`, atau sembunyikan tombolnya sementara.
 5. **Fitur admin yang belum ada** — suspend/reset password (butuh Supabase Admin API),

@@ -51,7 +51,9 @@ GitHub Pages akan memakai URL baru saat commit berikutnya di-push ke `main`.
 
 - [ ] Commit perubahan Paket 1–3 belum di-push ke `main`; GitHub Pages live masih memakai
       backend Vercel lama sampai push berikutnya.
-- [ ] Upload media 25 MB lewat backend Railway belum diuji langsung.
+- [x] Upload media 6 MB lewat backend Railway lulus 16 Desember 2026: HTTP 200,
+      file publik terbaca utuh (6.291.456 byte), lalu dihapus dan URL mengembalikan 400.
+- [ ] Upload media 25 MB (batas maksimum) belum diuji langsung.
 - [ ] Backend Vercel lama (`lentera-api-ten.vercel.app`) masih hidup sebagai cadangan dan
       belum dihapus.
 - [ ] `verify:supabase` belum dijalankan ulang; 12 E2E masih dilewati karena token uji

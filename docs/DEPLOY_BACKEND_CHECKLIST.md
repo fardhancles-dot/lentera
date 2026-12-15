@@ -4,8 +4,8 @@ Dokumen ini mencatat langkah yang **belum dijalankan** beserta kondisi yang suda
 terverifikasi, supaya bisa dilanjutkan kapan saja tanpa mengulang audit.
 
 Status terakhir diperbarui: **15 Desember 2026** — backend live sementara di Vercel serverless
-(`https://lentera-api-ten.vercel.app/api/v1`); host Node permanen dan repository variable
-GitHub Actions masih tertunda.
+(`https://lentera-api-ten.vercel.app/api/v1`); repository variable GitHub Actions sudah
+disetel; host Node permanen masih tertunda.
 
 ---
 
@@ -34,17 +34,18 @@ GitHub Actions masih tertunda.
       **20 lulus, 0 gagal**.
 - [x] `scripts/connect-backend-url.mjs` kini memakai `--no-sensitive` untuk variabel
       `VITE_API_BASE_URL` (Vercel CLI 59 menolak `VITE_*` dengan visibility secret).
+- [x] Repository variable Actions `VITE_API_BASE_URL` disetel ke
+      `https://lentera-api-ten.vercel.app/api/v1` (dibuat 15 Desember 2026, diverifikasi
+      lewat GitHub REST API). Catatan: `gh` CLI sendiri belum login karena token Git
+      tersimpan hanya punya akses repo, tanpa scope `read:org`.
 
 ### Menunggu (penyebab)
 
 - [ ] Backend masih di Vercel serverless; batas body ±4,5 MB membuat upload media 25 MB
       gagal. Deploy ke host Node long-running (Railway via Docker, Render, atau VPS)
       tetap diperlukan untuk produksi penuh. Cold start juga masih ada.
-- [ ] Repository variable Actions `VITE_API_BASE_URL` belum ada (`gh` belum login).
-      Set manual di GitHub → Settings → Secrets and variables → Actions → Variables,
-      atau login `gh` lalu jalankan `npm run deploy:connect-api -- <url-api>`.
-- [ ] Push ke `main` belum dilakukan; workflow Pages akan gagal sampai repository
-      variable Actions diisi.
+- [ ] Push ke `main` belum dilakukan; workflow Pages siap jalan dengan variable Actions
+      yang sudah ada saat commit lokal di-push.
 
 ---
 

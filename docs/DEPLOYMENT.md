@@ -274,9 +274,9 @@ Checklist langkah tersisa (deploy backend, env, penghubungan, verifikasi) ada di
 > - **Batasan sementara:** Vercel serverless membatasi body request ±4,5 MB, jadi upload
 >   media 25 MB akan gagal; pindahkan ke host Node long-running (Railway/Docker/Render)
 >   untuk produksi penuh. Tetap ada cold start.
-> - **Belum selesai:** repository variable GitHub Actions `VITE_API_BASE_URL` belum
->   disetel karena `gh` belum login; set manual di **Settings → Secrets and variables →
->   Actions → Variables** agar workflow Pages tidak gagal saat push berikutnya.
+> - Repository variable GitHub Actions `VITE_API_BASE_URL` sudah disetel ke
+>   `https://lentera-api-ten.vercel.app/api/v1` dan diverifikasi lewat GitHub API
+>   (15 Desember 2026).
 
 ## Integrasi Git Vercel
 

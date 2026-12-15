@@ -3,7 +3,9 @@
 Dokumen ini mencatat langkah yang **belum dijalankan** beserta kondisi yang sudah
 terverifikasi, supaya bisa dilanjutkan kapan saja tanpa mengulang audit.
 
-Status terakhir diperbarui: **11 Desember 2026** (belum ada URL backend).
+Status terakhir diperbarui: **15 Desember 2026** — backend live sementara di Vercel serverless
+(`https://lentera-api-ten.vercel.app/api/v1`); host Node permanen dan repository variable
+GitHub Actions masih tertunda.
 
 ---
 
@@ -20,16 +22,29 @@ Status terakhir diperbarui: **11 Desember 2026** (belum ada URL backend).
 - [x] `scripts/require-api-url.mjs` dipakai `build:pages`: tanpa env → exit 1,
       dengan env → build lulus.
 - [x] `docs/DEPLOYMENT.md` memuat bagian "Deploy backend API".
+- [x] Backend di-deploy sementara ke Vercel serverless (project `dhancles/lentera-api`,
+      root `backend/`, entry `api/index.ts`, `backend/vercel.json`).
+- [x] Env `lentera-api` production/preview/development: `SUPABASE_URL`,
+      `SUPABASE_ANON_KEY`, `CORS_ORIGINS`.
+- [x] `VITE_API_BASE_URL` ada di project Vercel `dhancles/lentera` untuk
+      production/preview/development.
+- [x] `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` sudah dihapus dari Vercel;
+      bundle live tidak lagi memuat project ref/anon key Supabase.
+- [x] Verifikasi `scripts/verify-api-separation.mjs` terhadap API produksi:
+      **20 lulus, 0 gagal**.
+- [x] `scripts/connect-backend-url.mjs` kini memakai `--no-sensitive` untuk variabel
+      `VITE_API_BASE_URL` (Vercel CLI 59 menolak `VITE_*` dengan visibility secret).
 
 ### Menunggu (penyebab)
 
-- [ ] URL backend produksi belum ada — backend belum di-deploy ke host Node.
-- [ ] `VITE_API_BASE_URL` belum ada di Vercel (production/preview/development).
-- [ ] `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` **masih ada** di Vercel.
-      Vite menyuntikkan semua variabel `VITE_*` ke bundle, jadi keduanya ikut
-      masuk `frontend/dist` meski kode tidak memakainya. Harus dihapus setelah cutover.
+- [ ] Backend masih di Vercel serverless; batas body ±4,5 MB membuat upload media 25 MB
+      gagal. Deploy ke host Node long-running (Railway via Docker, Render, atau VPS)
+      tetap diperlukan untuk produksi penuh. Cold start juga masih ada.
 - [ ] Repository variable Actions `VITE_API_BASE_URL` belum ada (`gh` belum login).
-- [ ] Verifikasi 20 pemeriksaan terhadap API produksi belum bisa dijalankan.
+      Set manual di GitHub → Settings → Secrets and variables → Actions → Variables,
+      atau login `gh` lalu jalankan `npm run deploy:connect-api -- <url-api>`.
+- [ ] Push ke `main` belum dilakukan; workflow Pages akan gagal sampai repository
+      variable Actions diisi.
 
 ---
 
@@ -159,6 +174,19 @@ Pemeriksaan tambahan:
 
 ---
 
+## Status deploy sementara Vercel
+
+```bash
+# Deploy ulang backend dari root repository
+npx vercel --cwd backend --prod --yes
+
+# Deploy ulang frontend (memakai env Vercel)
+npx vercel --prod --yes
+```
+
+URL backend: `https://lentera-api-ten.vercel.app/api/v1` (alias produksi project
+`lentera-api`). Health check: `GET .../api/v1/health` → 200.
+
 ## Catatan jujur
 
 - Docker **tidak terpasang** di mesin pengembangan ini, jadi image belum pernah
@@ -166,4 +194,5 @@ Pemeriksaan tambahan:
   `backend/dist` sudah diuji jalan.
 - 12 dari 23 E2E dilewati karena `SUPABASE_ACCESS_TOKEN` dan akun penguji kedua tidak
   tersedia — bukan kegagalan, tetapi juga belum dicakup.
-- Semua perubahan pemisahan frontend/backend masih **belum di-commit**.
+- Perubahan adapter Vercel, perbaikan skrip penghubung, dan dokumentasi ini masih
+  belum di-commit/di-push.

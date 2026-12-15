@@ -125,7 +125,7 @@ if (!vercelLinked) {
 } else {
   for (const environment of ['production', 'preview', 'development']) {
     run('npx', ['vercel', 'env', 'rm', 'VITE_API_BASE_URL', environment, '--yes']);
-    const added = run('npx', ['vercel', 'env', 'add', 'VITE_API_BASE_URL', environment], {
+    const added = run('npx', ['vercel', 'env', 'add', 'VITE_API_BASE_URL', environment, '--no-sensitive'], {
       input: `${baseUrl}\n`,
     });
     if (dryRun) {

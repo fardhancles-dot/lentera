@@ -30,7 +30,8 @@ aplikasi tetap terbuka tetapi data tidak dapat dimuat.
 | Target | URL |
 | --- | --- |
 | GitHub Pages | `https://fardhancles-dot.github.io/lentera/` |
-| Vercel | `https://lentera-phi.vercel.app` |
+| Vercel (frontend) | `https://lentera-phi.vercel.app` |
+| Backend API (sementara, Vercel serverless) | `https://lentera-api-ten.vercel.app/api/v1` |
 
 ## Perbedaan build
 
@@ -250,6 +251,32 @@ Checklist langkah tersisa (deploy backend, env, penghubungan, verifikasi) ada di
 > `SUPABASE_ANON_KEY`, `CORS_ORIGINS` di host tersebut, (3) jalankan skrip penghubung untuk
 > `VITE_API_BASE_URL` di Vercel + Actions, (4) jalankan `npm run verify:api` terhadap URL
 > produksi. Ketiganya butuh akses ke host/akun dan belum dijalankan dari sesi ini.
+
+> **Pembaruan 15 Desember 2026 — backend sementara di Vercel serverless.**
+> Karena host Node permanen belum tersedia, backend di-deploy sementara sebagai Vercel
+> Function di project terpisah `dhancles/lentera-api` (root `backend/`, entry
+> `api/index.ts`, konfigurasi `backend/vercel.json`). Handler HTTP bersama kini di
+> `backend/src/http/app.ts`; server lokal tetap berjalan seperti biasa.
+>
+> - URL produksi: `https://lentera-api-ten.vercel.app/api/v1` (health
+>   `GET .../health` → 200, `databaseConfigured: true`; docs `/api/docs`).
+> - Env `lentera-api` (production/preview/development): `SUPABASE_URL`,
+>   `SUPABASE_ANON_KEY`, `CORS_ORIGINS`. Vercel Function memakai Node 22+; dokumen ini
+>   memakai `SUPABASE_*` tanpa prefix `VITE_`.
+> - Project frontend Vercel `dhancles/lentera`: `VITE_API_BASE_URL` sudah disetel untuk
+>   Production, Preview, dan Development; `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`
+>   sudah dihapus. Frontend sudah di-deploy ulang; bundle live memuat URL API baru dan
+>   tidak lagi memuat project ref/anon key Supabase.
+> - `npm run verify:api` terhadap API produksi: **20 lulus, 0 gagal**.
+> - `scripts/connect-backend-url.mjs` kini menambahkan `--no-sensitive` saat menyetel
+>   `VITE_API_BASE_URL`, karena Vercel CLI menolak variabel `VITE_*` dengan visibility
+>   secret di Production/Preview.
+> - **Batasan sementara:** Vercel serverless membatasi body request ±4,5 MB, jadi upload
+>   media 25 MB akan gagal; pindahkan ke host Node long-running (Railway/Docker/Render)
+>   untuk produksi penuh. Tetap ada cold start.
+> - **Belum selesai:** repository variable GitHub Actions `VITE_API_BASE_URL` belum
+>   disetel karena `gh` belum login; set manual di **Settings → Secrets and variables →
+>   Actions → Variables** agar workflow Pages tidak gagal saat push berikutnya.
 
 ## Integrasi Git Vercel
 

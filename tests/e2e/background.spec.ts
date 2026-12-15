@@ -11,15 +11,18 @@ const MOBILE = 'https://example.test/global-mobile.webp';
  * on the live project while exercising the real repository and CSS.
  */
 async function withGlobalBackground(page: Page): Promise<void> {
-  await page.route('**/rest/v1/rpc/get_public_site_content', async (route) => {
+  await page.route('**/api/v1/content/site', async (route) => {
     const response = await route.fetch();
     const payload = (await response.json()) as {
-      settings?: Record<string, unknown>;
+      data?: { settings?: Record<string, unknown> };
     };
-    payload.settings = {
-      ...(payload.settings ?? {}),
-      backgroundDesktopUrl: DESKTOP,
-      backgroundMobileUrl: MOBILE,
+    payload.data = {
+      ...(payload.data ?? {}),
+      settings: {
+        ...(payload.data?.settings ?? {}),
+        backgroundDesktopUrl: DESKTOP,
+        backgroundMobileUrl: MOBILE,
+      },
     };
     await route.fulfill({ response, json: payload });
   });

@@ -30,17 +30,19 @@ async function startLesson(
   await expect(lessonLink).toBeVisible({ timeout: 30_000 });
   const responsePromise = page.waitForResponse(
     (response) =>
-      response.url().includes('/rest/v1/rpc/start_lesson') &&
+      /\/api\/v1\/lessons\/[^/]+\/attempts$/.test(new URL(response.url()).pathname) &&
       response.request().method() === 'POST',
     { timeout: 30_000 },
   );
   await lessonLink.click();
   const response = await responsePromise;
   const payload = (await response.json()) as {
-    questions?: { id: string; type: string; options?: { id: string }[] }[];
+    data?: {
+      questions?: { id: string; type: string; options?: { id: string }[] }[];
+    };
   };
-  const question = payload.questions?.[0];
-  if (!question) throw new Error('start_lesson did not return a question');
+  const question = payload.data?.questions?.[0];
+  if (!question) throw new Error('POST /lessons/:nodeId/attempts did not return a question');
   return { id: question.id, type: question.type, options: question.options ?? [] };
 }
 

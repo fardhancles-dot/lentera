@@ -282,7 +282,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   const paintList = (): void => {
     const needle = query.value.trim().toLowerCase();
     const visible = friends
-      .filter((friend) => activeTab === 0 || friend.weeklyXp > 0)
+      .filter((friend) => activeTab === 1 || friend.weeklyXp > 0)
       .filter(
         (friend) =>
           !needle ||

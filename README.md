@@ -7,24 +7,19 @@ Developer Dashboard.
 Maskot: **Kiko**, roh daun penjaga Lentera. Identitas, warna, dan teks brand terpusat di
 `frontend/src/config/brand.ts` dan dapat ditimpa lewat environment variable.
 
-> **Status proyek: Tahap 1–8 selesai.**
-> Lesson, latihan, dan **20 dari 20 mini-game** punya mekanik bermain nyata. Dua belas tipe
-> soal dinilai di server (termasuk Listening, Speaking, Translation, Conversation, Story),
-> tujuh mode latihan berjalan di atas sesi practice dengan XP idempoten, dan **Friends Quest**
-> tersedia sebagai co-op berbasis kode undangan. Tahap 5 menambahkan **Hearts, Streak, level,
-> wallet, reward level, milestone Streak, quest harian/mingguan, achievement, toko, dan
-> inventory** yang seluruhnya dihitung server. Tahap 5 juga menambahkan **mastery per soal,
-> jadwal review terjadwal, dan node hadiah di akhir setiap level**. Tahap 6 menambahkan
-> **peta petualangan Phaser responsif**, **karakter Kiko reusable dengan 13 state animasi**,
-> **audio sintetis** (musik, SFX, volume, mute), dan **pipeline aset**; daftar lesson DOM
-> tetap dipakai sebagai jalur aksesibel. Tahap 7 menambahkan **pertemanan, notifikasi,
-> 10 tier liga mingguan, leaderboard global/teman, event mingguan, dan privasi profil**.
-> Tahap 8 menambahkan **Developer Dashboard staff-only: overview metrik, pencarian pemain,
-> Reward Center satu akun, broadcast notifikasi, dan audit log append-only**. Lima belas
-> migration sudah diterapkan ke Supabase nyata; 262 smoke check SQL dan 83 verifikasi API
-> lulus. Full E2E **14 test lulus**, termasuk dashboard staff, hadiah ke akun sementara,
-> audit log, dan penolakan pemain biasa. Rincian di
-> **[docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md)**.
+> **Status proyek per 16 Desember 2026 (audit menyeluruh + perbaikan Paket 1).**
+> Frontend dan backend sudah terpisah: frontend memanggil API saja (tidak ada SDK database
+> di browser), backend Node + TypeScript punya **161 endpoint** dan berjalan di Railway
+> (`https://lentera-api-production.up.railway.app/api/v1`). Database punya **54 file
+> migration** (termasuk bank soal PAI 1.000 soal, ekonomi Diamond, katalog item, dan Heart
+> Shield); histori migration remote sudah sinkron dengan CLI. Bukti eksekusi 16 Desember
+> 2026: `npm run typecheck` lulus, **183 unit test lulus (21 file)**, `npm run build`
+> lulus, `test:sql` lulus semua, `verify:api` **20 lulus** di API live dan lokal, E2E
+> **11 lulus, 12 dilewati, 0 gagal** (yang dilewati butuh token uji valid dan akun kedua).
+> **Yang masih hanya tampilan atau belum ada:** `/ranked`, `/multiplayer`, `/with-friends`
+> (tombol pertandingan), `/leaderboard` (Leaderboard Rank), PWA/offline, AI, pembayaran.
+> Rincian ada di **[docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md)** dan
+> **[docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md)**.
 
 ---
 
@@ -34,6 +29,7 @@ Maskot: **Kiko**, roh daun penjaga Lentera. Identitas, warna, dan teks brand ter
 | --- | --- | --- |
 | GitHub Pages | ![Deploy GitHub Pages](https://github.com/fardhancles-dot/lentera/actions/workflows/deploy-pages.yml/badge.svg?branch=main) | [Workflow runs](https://github.com/fardhancles-dot/lentera/actions/workflows/deploy-pages.yml) · [Situs](https://fardhancles-dot.github.io/lentera/) |
 | Vercel | Production otomatis dari push ke `main`; branch lain menjadi Preview | [Deployments](https://vercel.com/dhancles/lentera/deployments) · [Check commit](https://github.com/fardhancles-dot/lentera/commits/main) · [Situs](https://lentera-phi.vercel.app) |
+| Backend API (Railway) | Host Node permanen, Dockerfile `backend/` | [Health](https://lentera-api-production.up.railway.app/api/v1/health) · [Docs](https://lentera-api-production.up.railway.app/api/docs) |
 
 Badge GitHub Pages menampilkan hasil workflow terakhir untuk `main`. Vercel tidak
 menyediakan badge status publik tanpa autentikasi; status build-nya tampil sebagai check
@@ -56,7 +52,7 @@ di **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 | Registrasi tanpa verifikasi email & lupa password | **Implemented · E2E + API + real-email verified** | Registrasi dengan password minimal 6 karakter langsung mendapat sesi (Confirm email dimatikan di project). Reset password memakai OTP 6 angka resmi Supabase: kode benar/salah, pemakaian ulang, password baru 6 karakter, dan login ulang diuji lewat API; alur tautan reset diuji E2E. SMTP produksi Brevo terpasang: email reset sungguhan terkirim ke Gmail, kode 6 angka diterima, password baru bisa dipakai login, dan kode yang sama ditolak saat dipakai ulang. |
 | Onboarding profil | **Implemented · E2E (via helper akun uji)** | Username, avatar, nama, target harian, zona waktu. Atomik via RPC. |
 | Profil & pengaturan cloud | **Implemented · E2E verified** | Simpan nama tampilan/bio dan preferensi reduced motion ± persist setelah reload diuji browser. |
-| Database & RLS | **Implemented · Tested (PGlite + Supabase API)** | 15 migration diterapkan ke project Supabase; 262 SQL smoke check + 83 verifikasi API lulus. |
+| Database & RLS | **Implemented · Tested (PGlite + Supabase API)** | 54 file migration; objek 28–30 November sudah ada di remote (histori CLI belum sinkron); 183 unit test lulus (16 Des 2026). |
 | Kurikulum & bank soal | **Implemented · Tested (SQL + E2E)** | 10 mapel, 22 level aktif, 57 lesson, 231 soal, 12 tipe soal, 7 jenis node; 7 mapel inti + Bahasa Sambas. Bank soal PAI 1.000 soal (3 jenjang, 100 materi, 1.004 level) dimuat terpisah lewat migration. |
 | Learning path & progres per mapel | **Implemented · Tested (SQL smoke)** | Node selesai/aktif/terkunci, unlock ditegakkan server, progres per course/node. |
 | Lesson engine & halaman hasil | **Implemented · Tested (SQL smoke + E2E)** | Kunci jawaban tidak dikirim ke browser; XP/Koin idempoten per attempt. Halaman lesson menampilkan lima riwayat percobaan terakhir milik pemain (akurasi, skor, benar/total) dari `lesson_attempts` dengan RLS. |
@@ -70,6 +66,8 @@ di **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 | Teman, notifikasi & privasi profil | **Implemented · Tested (SQL + API + E2E dua akun)** | Pencarian pemain, permintaan/terima/hapus teman, notifikasi, dan visibilitas statistik `private`/`friends`/`public`. Statistik hanya dibuka server sesuai relasi dan pengaturan. |
 | Liga, leaderboard & event mingguan | **Implemented · Tested (SQL + API + E2E dua akun)** | 10 tier, grup mingguan maksimal 30 pemain, promosi 5 teratas, degradasi 5 terbawah bila minimal 10 pemain, hadiah `10 + tier × 5` Koin, leaderboard global/teman, event mingguan 100 XP → 25 Koin, dan klaim idempoten. |
 | Developer Dashboard | **Implemented · Tested (SQL + API + E2E)** | `/developer` staff-only: overview, pencarian pemain, Reward Center satu akun, broadcast maksimal 500 penerima, dan audit log append-only. E2E mengirim hadiah ke akun sementara dan memastikan pemain biasa ditolak. |
+| Admin CMS | **Implemented · Tested (SQL + API + E2E)** | `/admin` dengan 13 modul: kurikulum, bank soal, media, background, musik, gamifikasi (quest, achievement, item, level, streak, liga, event, Hearts, Diamond), website & pengumuman, pengguna & reward, sosial, analytics, audit & izin. |
+| Ranked, Multiplayer, With Friends, Leaderboard Rank | **UI-only** | Halaman dan tombol tersedia, tetapi belum ada sistem pertandingan, poin rank, atau matchmaking. Lihat `docs/UI_MIGRATION.md`. |
 | PWA / offline / AI / monetisasi | **Not implemented** | Direncanakan setelah gameplay stabil. |
 
 Legenda status: **Implemented** (kode ada), **Tested** (ada bukti eksekusi), **Configured**

@@ -3,9 +3,10 @@
 Dokumen ini mencatat langkah yang **belum dijalankan** beserta kondisi yang sudah
 terverifikasi, supaya bisa dilanjutkan kapan saja tanpa mengulang audit.
 
-Status terakhir diperbarui: **15 Desember 2026** — backend live sementara di Vercel serverless
-(`https://lentera-api-ten.vercel.app/api/v1`); repository variable GitHub Actions sudah
-disetel; host Node permanen masih tertunda.
+Status terakhir diperbarui: **16 Desember 2026** — backend live di Railway
+(`https://lentera-api-production.up.railway.app/api/v1`) sebagai host Node permanen;
+frontend Vercel dan repository variable GitHub Actions sudah menunjuk ke URL Railway.
+GitHub Pages akan memakai URL baru saat commit berikutnya di-push ke `main`.
 
 ---
 
@@ -34,18 +35,27 @@ disetel; host Node permanen masih tertunda.
       **20 lulus, 0 gagal**.
 - [x] `scripts/connect-backend-url.mjs` kini memakai `--no-sensitive` untuk variabel
       `VITE_API_BASE_URL` (Vercel CLI 59 menolak `VITE_*` dengan visibility secret).
-- [x] Repository variable Actions `VITE_API_BASE_URL` disetel ke
-      `https://lentera-api-ten.vercel.app/api/v1` (dibuat 15 Desember 2026, diverifikasi
-      lewat GitHub REST API). Catatan: `gh` CLI sendiri belum login karena token Git
-      tersimpan hanya punya akses repo, tanpa scope `read:org`.
+- [x] Backend di-deploy ke Railway (project `lentera-api`, service `lentera-api`, target
+      port `3001`) memakai `backend/Dockerfile`; domain
+      `https://lentera-api-production.up.railway.app`; health 200 dan
+      `verify:api-separation` **20 lulus, 0 gagal** (16 Desember 2026).
+- [x] Repository variable Actions `VITE_API_BASE_URL` diperbarui ke
+      `https://lentera-api-production.up.railway.app/api/v1` lewat GitHub REST API (HTTP 204,
+      16 Desember 2026).
+- [x] `VITE_API_BASE_URL` di Vercel production/preview/development dan `frontend/.env.local`
+      sudah menunjuk ke URL Railway lewat `npm run deploy:connect-api -- ... --remove-legacy`.
+- [x] Frontend Vercel di-deploy ulang 16 Desember 2026: bundel live memakai URL Railway,
+      tanpa kredensial Supabase, login live berhasil, dan 0 error konsol.
 
 ### Menunggu (penyebab)
 
-- [ ] Backend masih di Vercel serverless; batas body ±4,5 MB membuat upload media 25 MB
-      gagal. Deploy ke host Node long-running (Railway via Docker, Render, atau VPS)
-      tetap diperlukan untuk produksi penuh. Cold start juga masih ada.
-- [ ] Push ke `main` belum dilakukan; workflow Pages siap jalan dengan variable Actions
-      yang sudah ada saat commit lokal di-push.
+- [ ] Commit perubahan Paket 1–3 belum di-push ke `main`; GitHub Pages live masih memakai
+      backend Vercel lama sampai push berikutnya.
+- [ ] Upload media 25 MB lewat backend Railway belum diuji langsung.
+- [ ] Backend Vercel lama (`lentera-api-ten.vercel.app`) masih hidup sebagai cadangan dan
+      belum dihapus.
+- [ ] `verify:supabase` belum dijalankan ulang; 12 E2E masih dilewati karena token uji
+      dan akun kedua belum tersedia.
 
 ---
 
@@ -155,9 +165,9 @@ ditolak.
 
 Pemeriksaan tambahan:
 
-- [ ] Bundle Vercel tidak lagi memuat project ref Supabase maupun anon key.
-- [ ] Halaman login Vercel berhasil masuk dan memuat data.
-- [ ] Halaman GitHub Pages berhasil masuk (membuktikan `CORS_ORIGINS` benar).
+- [x] Bundle Vercel tidak lagi memuat project ref Supabase maupun anon key.
+- [x] Halaman login Vercel berhasil masuk dan memuat data (16 Desember 2026).
+- [x] Halaman GitHub Pages berhasil masuk (membuktikan `CORS_ORIGINS` benar; 16 Desember 2026).
 - [ ] `frontend/dist/404.html` dan `.nojekyll` ada pada artefak Pages.
 
 ---
@@ -185,8 +195,17 @@ npx vercel --cwd backend --prod --yes
 npx vercel --prod --yes
 ```
 
-URL backend: `https://lentera-api-ten.vercel.app/api/v1` (alias produksi project
-`lentera-api`). Health check: `GET .../api/v1/health` → 200.
+URL backend aktif (Railway): `https://lentera-api-production.up.railway.app/api/v1`
+(project `lentera-api`, service `lentera-api`). Health check: `GET .../api/v1/health` → 200.
+
+URL backend lama (Vercel serverless, cadangan): `https://lentera-api-ten.vercel.app/api/v1`.
+
+Deploy ulang backend Railway dari folder `backend/`:
+
+```bash
+cd backend
+railway up --ci
+```
 
 ## Catatan jujur
 
@@ -195,5 +214,11 @@ URL backend: `https://lentera-api-ten.vercel.app/api/v1` (alias produksi project
   `backend/dist` sudah diuji jalan.
 - 12 dari 23 E2E dilewati karena `SUPABASE_ACCESS_TOKEN` dan akun penguji kedua tidak
   tersedia — bukan kegagalan, tetapi juga belum dicakup.
-- Perubahan adapter Vercel, perbaikan skrip penghubung, dan dokumentasi ini masih
-  belum di-commit/di-push.
+- Perubahan adapter Vercel, perbaikan skrip penghubung, dan dokumentasi ini sudah
+  di-commit di `main` (commit `bf70ec8` dan berikutnya, 15 Desember 2026).
+- E2E penuh sudah dijalankan 16 Desember 2026: **11 lulus, 12 dilewati, 0 gagal**.
+  Yang dilewati butuh `SUPABASE_ACCESS_TOKEN` valid (token di `.env` ditolak 401 Management
+  API) dan akun kedua `E2E_EMAIL_2`/`E2E_FRIEND_*`. `verify:supabase` belum dijalankan ulang.
+- Histori migration sudah disinkronkan 16 Desember 2026: 7 versi 28–30 November ditandai
+  applied lewat `supabase migration repair --status applied ... --remote --password`.
+  Jangan jalankan token Management API sampai `SUPABASE_ACCESS_TOKEN` diperbarui.

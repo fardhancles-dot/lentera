@@ -1,14 +1,61 @@
-# Project Handoff — Stage 8
+# Project Handoff — Kondisi 16 Desember 2026
 
-Diperbarui: 11 November 2026.
+Diperbarui: 16 Desember 2026 (audit menyeluruh + perbaikan Paket 1).
 
 ## Status ringkas
 
-Stage 1–7 tetap utuh. Stage 8 menambahkan **Developer Dashboard staff-only**, **Reward
-Center satu akun**, **broadcast notifikasi**, dan **audit log append-only**. Seluruh kode
-lolos typecheck, **78 unit test**, build produksi, **262 smoke check SQL**, **83 verifikasi
-API Supabase**, serta **14 test browser lulus** tanpa skip. Migration
-`20261111110000_developer_dashboard.sql` sudah diterapkan ke project Supabase nyata.
+Frontend dan backend sudah terpisah. Frontend (`frontend/`) hanya memanggil API lewat
+`services/api/client.ts`; backend (`backend/`) adalah layanan Node 22 + TypeScript dengan
+**161 endpoint** di `backend/src/modules/*.routes.ts` dan berjalan permanen di Railway
+(`https://lentera-api-production.up.railway.app/api/v1`) sejak 16 Desember 2026. Database
+punya **54 file migration**; histori migration remote sudah sinkron dengan CLI (`54` file
+cocok). Frontend Vercel dan repository variable GitHub Actions sudah memakai URL Railway;
+GitHub Pages akan mengikuti saat commit di-push ke `main`.
+
+Bukti eksekusi 16 Desember 2026: `npm run typecheck` lulus 0 error, `npm test` **183 test
+lulus (21 file)**, `npm run build` lulus, `npm run test:sql` lulus semua, dan
+`verify:api-separation` **20 lulus** di API live maupun backend lokal. E2E penuh:
+**11 lulus, 12 dilewati, 0 gagal**; yang dilewati butuh `SUPABASE_ACCESS_TOKEN` valid dan
+akun kedua. Login live berhasil di Vercel dan GitHub Pages; bundel keduanya memakai API
+produksi tanpa kredensial Supabase. Histori migration remote sudah disinkronkan (54 file,
+7 versi 28–30 November ditandai applied). `verify:supabase` belum dijalankan ulang.
+
+## Perbaikan Paket 1 (16 Desember 2026)
+
+- Filter tab With Friends dibalik agar "Teman Aktif" hanya menampilkan teman dengan XP
+  minggu ini > 0 dan "Semua Teman" menampilkan semua teman
+  (`frontend/src/pages/with-friends.page.ts`).
+- Tab "Event Spesial" di `/quests` kini memakai event mingguan nyata lewat
+  `socialService.getActiveEvent()`/`claimEventReward()`; banner event juga mengikuti data
+  nyata, bukan teks contoh (`frontend/src/pages/quests.page.ts`).
+- Label "Top Up +" di Beranda diganti "Coin & Diamond" (`frontend/src/pages/home.page.ts`).
+- Tiga skrip sementara `scripts/tmp-*.mjs` dihapus.
+- Dokumentasi status diperbarui (`README.md`, `docs/TESTING.md`, dokumen ini, dan
+  `docs/DEPLOY_BACKEND_CHECKLIST.md`).
+
+## Paket 2 — Verifikasi (16 Desember 2026)
+
+- `npm run test:sql` lulus semua; `verify:api-separation` 20 lulus di Vercel API lama dan
+  backend lokal; E2E 11 lulus, 12 dilewati, 0 gagal.
+- Histori migration remote disinkronkan (7 versi 28–30 November ditandai applied).
+
+## Paket 3 — Backend pindah ke Railway (16 Desember 2026)
+
+- Project Railway `lentera-api` dibuat dari folder `backend/`; deployment Dockerfile
+  `SUCCESS`; domain `https://lentera-api-production.up.railway.app` dengan target port 3001.
+- Variabel: `NODE_ENV`, `PORT`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CORS_ORIGINS`.
+- `verify:api-separation` ke URL Railway: **20 lulus, 0 gagal**.
+- `frontend/.env.local`, env Vercel (3 lingkungan), dan variabel GitHub Actions sudah
+  diperbarui ke URL Railway; frontend Vercel di-deploy ulang dan login live berhasil dengan
+  0 error konsol. Tab Event di `/quests` dan tab With Friends sudah diverifikasi di situs live.
+- Backend Vercel lama masih hidup sebagai cadangan; upload 25 MB lewat Railway belum diuji.
+
+## Catatan historis Stage 8 (11 November 2026)
+
+Stage 8 menambahkan **Developer Dashboard staff-only**, **Reward Center satu akun**,
+**broadcast notifikasi**, dan **audit log append-only** (78 unit test, 262 smoke check SQL,
+83 verifikasi API, 14 E2E saat itu). Migration `20261111110000_developer_dashboard.sql`
+sudah diterapkan ke project Supabase nyata.
 
 ## Yang selesai
 
@@ -45,7 +92,7 @@ API Supabase**, serta **14 test browser lulus** tanpa skip. Migration
 - `tests/e2e/developer.spec.ts`
 - `scripts/test-sql.mjs`, `scripts/verify-supabase.mjs`
 
-## Verifikasi terakhir (11 November 2026)
+## Verifikasi historis (11 November 2026)
 
 | Perintah | Hasil |
 | --- | --- |
@@ -79,18 +126,22 @@ service role setelah test.
   390px.
 - Build masih menghasilkan peringatan chunk Phaser > 500 kB; bukan error.
 
-## Sisa pekerjaan
+## Sisa pekerjaan (per 16 Desember 2026)
 
-1. **Uji dengan akun pemilik** — isi kredensial di `.env` langsung, jangan lewat chat.
-2. **Content management** — CRUD mapel/lesson/soal dan editor Bahasa Sambas.
-3. **Broadcast lanjutan** — preferensi notifikasi, paginasi target, dan konfirmasi
-   dua langkah untuk audiens besar.
-4. **Deployment produksi** (Vercel) dan peninjauan CSP/rate limit.
-5. **Aksesibilitas dan viewport** dashboard di 390px serta pembaca layar.
-
-## Langkah berikutnya
-
-1. Tinjau visual `/developer` di desktop 1280px dan ponsel 390px.
-2. Putuskan apakah CRUD konten masuk Stage 9.
-3. Siapkan antrean broadcast/Edge Function bila audiens melebihi 500 atau butuh
-   penjadwalan.
+1. **Verifikasi ulang penuh setelah pemisahan backend** — `test:sql`, `verify:api` live +
+   lokal, dan E2E sebagian besar sudah lulus. Sisa: perbarui `SUPABASE_ACCESS_TOKEN` agar
+   12 E2E yang dilewati dapat berjalan, serta jalankan `npm run verify:supabase`.
+2. **Token Supabase** — `SUPABASE_ACCESS_TOKEN` di `.env` masih ditolak 401 Management API;
+   histori migration sudah disinkronkan lewat `--password` (54 file cocok).
+3. **Host Node permanen** — selesai: backend berjalan di Railway. Sisa: uji upload media
+   25 MB, lalu putuskan kapan backend Vercel lama dihapus.
+4. **Fitur kompetisi UI-only** — putuskan sistem pertandingan/rank untuk `/ranked`,
+   `/multiplayer`, `/with-friends`, `/leaderboard`, atau sembunyikan tombolnya sementara.
+5. **Fitur admin yang belum ada** — suspend/reset password (butuh Supabase Admin API),
+   backup/restore.
+6. **Keamanan produksi** — header CSP di Vercel, rate limit bersama, log terstruktur.
+7. **Migrasi tampilan halaman tersisa** — Wallet, Diamond, Pengaturan, Kotak Masuk, Teman,
+   Admin, Learning Path/Lesson.
+8. **Konten lanjutan** — tingkat `upper_intermediate`/`advanced`/`expert`, bank soal
+   Bahasa Sambas.
+9. **PWA/offline, AI, monetisasi**, dan audit aksesibilitas.

@@ -72,9 +72,11 @@ Catatan operasional:
   sehingga penerapan berjalan lewat fallback koneksi Postgres `scripts/apply-migration.mjs`
   (pooler `aws-0-ap-southeast-1.pooler.supabase.com`). Perbarui token sebelum memakai jalur
   Management API kembali.
-- `supabase_migrations.schema_migrations` masih berakhir di versi `20261125120000`.
-  Penerapan lewat skrip/koneksi database tidak menambah baris histori; objek migration
-  28–30 November sudah ada di remote tetapi riwayat CLI belum sinkron.
+- `supabase_migrations.schema_migrations` sudah disinkronkan pada 16 Desember 2026:
+  tujuh versi 28–30 November ditandai applied lewat
+  `supabase migration repair --status applied ... --remote --password`, sehingga daftar
+  lokal (54 file) dan remote cocok. `SUPABASE_ACCESS_TOKEN` masih ditolak 401 Management
+  API; perintah CLI dijalankan memakai `--password` dari `SUPABASE_DB_PASSWORD`.
 - Verifikasi remote setelah penerapan: tabel `user_quick_items`, `item_usage_log`, dan
   `heart_shield_activations` ada dengan RLS + policy masing-masing; constraint slot
   `1–4`; kolom `shield_protected` dan `shield_retry_allowed` ada; empat item katalog

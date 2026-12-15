@@ -1,6 +1,22 @@
 # Testing
 
-## Bukti eksekusi — 11 Desember 2026 (arsitektur terpisah)
+## Bukti eksekusi — 16 Desember 2026 (audit + perbaikan Paket 1)
+
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| TypeScript frontend + backend | `npm run typecheck` | **Lulus, 0 error.** |
+| Unit test | `npm test` | **183 test lulus (21 file).** |
+| Build produksi frontend | `npm run build` | **Lulus**, output `frontend/dist`; Phaser tetap chunk terpisah. |
+| SQL smoke | `npm run test:sql` | **Lulus semua** di PGlite (termasuk item, Heart Shield, admin, RLS, dan PAI). |
+| Verifikasi API terpisah | `API_BASE_URL=https://lentera-api-ten.vercel.app/api/v1 node --env-file=.env scripts/verify-api-separation.mjs` dan versi backend lokal | **20 lulus, 0 gagal, 0 dilewati** di API live dan backend lokal. |
+| Browser E2E | `npm run test:e2e` | **11 lulus, 12 dilewati, 0 gagal** (1,8 menit; Chrome headless). Yang dilewati butuh `SUPABASE_ACCESS_TOKEN` yang valid dan akun kedua (`E2E_EMAIL_2`); token di `.env` ditolak 401. |
+| Build live Vercel + GitHub Pages | `curl` bundel live | Kedua situs memuat `VITE_API_BASE_URL=https://lentera-api-ten.vercel.app/api/v1`; tidak ada project ref/anon key Supabase di bundel. |
+| Login live | Playwright ke Vercel dan GitHub Pages | Login berhasil di kedua domain; Vercel 0 error konsol; GitHub Pages 1 error 404 dokumen deep link (perilaku `404.html` yang terdokumentasi). |
+| Histori migration | `supabase migration repair --status applied ...` lalu `migration list` | 7 migration 28–30 November ditandai applied; daftar lokal dan remote sekarang cocok (54 file). `SUPABASE_ACCESS_TOKEN` masih ditolak 401; perintah memakai `--password` dari `.env`. |
+| Backend Railway | `API_BASE_URL=https://lentera-api-production.up.railway.app/api/v1` + `verify-api-separation.mjs` | **20 lulus, 0 gagal**; health 200, docs 200. Login Vercel live setelah cutover berhasil dengan 0 error konsol; tab Event `/quests` dan tab With Friends tampil benar. |
+| Verifikasi Supabase | `npm run verify:supabase` | Belum dijalankan ulang pada 16 Desember 2026. |
+
+## Bukti eksekusi sebelumnya — 11 Desember 2026 (arsitektur terpisah)
 
 | Pemeriksaan | Perintah | Hasil |
 | --- | --- | --- |

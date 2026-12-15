@@ -113,7 +113,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   const walletCard = el('section', { class: 'card wallet' }, [
     walletHead,
     walletCoins,
-    el('a', { class: 'btn btn--line', attrs: { href: '/diamond' }, text: 'Top Up +' }),
+    el('a', { class: 'btn btn--line', attrs: { href: '/diamond' }, text: 'Coin & Diamond' }),
   ]);
 
   /* ---------- Misi ---------- */

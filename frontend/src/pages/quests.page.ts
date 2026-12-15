@@ -3,10 +3,12 @@ import { art, icon } from '../components/designArt';
 import { Mascot } from '../components/designMascot';
 import { showToast } from '../components/toast';
 import { renderAppLayout } from '../layouts/appLayout';
+import { socialService } from '../services/social.service';
 import { notificationIndicatorsStore } from '../stores/notificationIndicators.store';
 import { rewardsStore } from '../stores/rewards.store';
 import { sessionStore } from '../stores/session.store';
 import type { AchievementBoard, Quest } from '../types/rewards';
+import type { ActiveEvent } from '../types/social';
 import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Misi & Event' };
@@ -35,7 +37,7 @@ const TABS = [
     label: 'Event Spesial',
     icon: 'star',
     title: 'Event Spesial',
-    note: 'Belum ada event yang berjalan saat ini.',
+    note: 'Event mingguan berhadiah Koin.',
   },
 ];
 
@@ -140,6 +142,69 @@ function questCard(
   );
 }
 
+function eventCard(
+  event: ActiveEvent,
+  onClaim: () => Promise<void>,
+  onWork: () => void,
+): HTMLElement {
+  const target = event.targetXp > 0 ? event.targetXp : 1;
+  const percent = Math.min(100, Math.round((event.progress / target) * 100));
+
+  const thumb = el('span', { class: 'thumb' });
+  thumb.style.setProperty('--t1', '#fff1c9');
+  thumb.style.setProperty('--t2', '#ffd670');
+  thumb.innerHTML = art.island ?? '';
+
+  const bar = el('i', { class: 'bar' });
+  const fill = el('u');
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+
+  const text = el('div', { class: 'it-tx' }, [
+    el('b', { text: event.title }),
+    el('small', {
+      text: `${formatNumber(Math.min(event.progress, event.targetXp))} / ${formatNumber(event.targetXp)} XP mingguan`,
+    }),
+    bar,
+  ]);
+
+  const price = el('span', { class: 'price' });
+  price.innerHTML = `${art.coin ?? ''}+${formatNumber(event.rewardCoins)}`;
+
+  const label = event.claimed ? 'Selesai' : event.canClaim ? 'Klaim' : 'Kerjakan';
+  const action = el('button', { class: 'btn', attrs: { type: 'button' } });
+  action.innerHTML = label;
+  action.append(el('span', { html: icon('arrow') }));
+  action.disabled = event.claimed;
+
+  action.addEventListener('click', () => {
+    if (action.disabled) return;
+    if (!event.canClaim) {
+      onWork();
+      return;
+    }
+    action.disabled = true;
+    action.textContent = 'Mengklaim…';
+    void onClaim().finally(() => {
+      if (!action.isConnected) return;
+      action.disabled = false;
+      action.innerHTML = label;
+      action.append(el('span', { html: icon('arrow') }));
+    });
+  });
+
+  return el(
+    'article',
+    {
+      class: 'item ms',
+      attrs: {
+        'aria-label': `${event.title}. Progres ${Math.min(event.progress, event.targetXp)} dari ${event.targetXp} XP. Hadiah ${formatNumber(event.rewardCoins)} Koin.`,
+      },
+    },
+    [thumb, text, el('div', { class: 'it-buy' }, [price, action])],
+  );
+}
+
 /** Blok Prestasi memakai komponen yang sama dengan kartu Prestasi di Profil. */
 function achievementsBlock(board: AchievementBoard): HTMLElement {
   const title = el('h3');
@@ -227,23 +292,51 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     }
   };
 
-  /* ---------- Banner event ---------- */
+  /* ---------- Banner event (data nyata) ---------- */
+  let activeEvent: ActiveEvent | null = null;
+  let eventStatus: 'loading' | 'ready' | 'error' = 'loading';
+  let eventError = '';
+
   const eventTitle = el('b');
-  eventTitle.innerHTML = `${icon('star')}Event Spesial: Jelajah Dunia Pengetahuan`;
+  const eventBody = el('p');
+  const eventStatusText = el('span');
+
+  const setEventStatus = (text: string): void => {
+    eventStatusText.replaceChildren('Status: ', el('b', { text }));
+  };
 
   const eventPanel = el('section', { class: 'ms-event' }, [
     el('span', { html: art.island ?? '' }),
-    el('div', { class: 'ev' }, [
-      eventTitle,
-      el('p', {
-        html: 'Ikuti event spesial dan selesaikan tantangannya<br>untuk mendapatkan hadiah eksklusif!',
-      }),
-    ]),
-    el('div', { class: 'ms-exp' }, [
-      el('span', { html: icon('clock') }),
-      el('span', { html: 'Status:<b>Belum tersedia</b>' }),
-    ]),
+    el('div', { class: 'ev' }, [eventTitle, eventBody]),
+    el('div', { class: 'ms-exp' }, [el('span', { html: icon('clock') }), eventStatusText]),
   ]);
+
+  const paintEventBanner = (): void => {
+    eventTitle.replaceChildren(
+      el('span', { html: icon('star') }),
+      document.createTextNode(activeEvent ? `Event Spesial: ${activeEvent.title}` : 'Event Spesial'),
+    );
+    if (eventStatus === 'loading') {
+      eventBody.textContent = 'Memuat event yang sedang berjalan…';
+      setEventStatus('Memuat');
+      return;
+    }
+    if (eventStatus === 'error') {
+      eventBody.textContent = 'Event belum dapat dimuat. Coba lagi nanti.';
+      setEventStatus('Tidak tersedia');
+      return;
+    }
+    if (!activeEvent) {
+      eventBody.textContent = 'Belum ada event yang berjalan saat ini.';
+      setEventStatus('Belum ada event');
+      return;
+    }
+    eventBody.textContent =
+      activeEvent.description || 'Selesaikan tantangan event untuk mendapatkan hadiah.';
+    setEventStatus(
+      activeEvent.claimed ? 'Sudah diklaim' : activeEvent.canClaim ? 'Siap diklaim' : 'Berjalan',
+    );
+  };
 
   const eventButton = el('button', { class: 'btn', attrs: { type: 'button' } });
   eventButton.innerHTML = 'Lihat Event';
@@ -303,13 +396,17 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
             ? []
             : quests;
 
-    if (activeTab !== 3 && visible.length > 0) {
-      const end = visible
-        .map((quest) => quest.periodEnd)
-        .filter(Boolean)
-        .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+    const end =
+      activeTab === 3
+        ? activeEvent?.endsAt
+        : visible
+            .map((quest) => quest.periodEnd)
+            .filter(Boolean)
+            .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0];
+
+    if (end) {
       const left = el('div', { class: 'ms-left' });
-      left.innerHTML = `${icon('clock')}<em>Berakhir dalam:</em><i class="badge">${end ? remainingLabel(end) : '—'}</i>`;
+      left.innerHTML = `${icon('clock')}<em>Berakhir dalam:</em><i class="badge">${remainingLabel(end)}</i>`;
       head.append(left);
     }
 
@@ -317,7 +414,23 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
 
     const grid = el('div', { class: 'ms-grid' });
 
-    if (state.questsStatus === 'error') {
+    if (activeTab === 3) {
+      if (eventStatus === 'loading') {
+        grid.append(el('p', { class: 'empty', text: 'Memuat event…' }));
+      } else if (eventStatus === 'error') {
+        grid.append(
+          el('p', {
+            class: 'empty',
+            text: `${eventError || 'Event gagal dimuat.'} Tekan untuk coba lagi.`,
+          }),
+        );
+        grid.firstElementChild?.addEventListener('click', () => void loadEvent());
+      } else if (!activeEvent) {
+        grid.append(el('p', { class: 'empty', text: 'Belum ada event yang berjalan saat ini.' }));
+      } else {
+        grid.append(eventCard(activeEvent, claimEvent, () => ctx.navigate('/learn')));
+      }
+    } else if (state.questsStatus === 'error') {
       grid.append(
         el('p', {
           class: 'empty',
@@ -327,13 +440,6 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
       grid.firstElementChild?.addEventListener('click', () => void load());
     } else if (!state.quests) {
       grid.append(el('p', { class: 'empty', text: 'Memuat misi…' }));
-    } else if (activeTab === 3) {
-      grid.append(
-        el('p', {
-          class: 'empty',
-          text: 'Belum ada event yang berjalan. Sistem event belum tersedia, jadi tidak ada tantangan atau hadiah yang ditampilkan di sini.',
-        }),
-      );
     } else if (visible.length === 0) {
       grid.append(el('p', { class: 'empty', text: 'Belum ada misi di kategori ini.' }));
     } else {
@@ -345,6 +451,47 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     panel.append(grid);
 
     if (state.achievements) panel.append(achievementsBlock(state.achievements));
+  };
+
+  const claimEvent = async (): Promise<void> => {
+    try {
+      const result = await socialService.claimEventReward();
+      if (disposed) return;
+      showToast(
+        result.alreadyClaimed
+          ? 'Hadiah event ini sudah kamu klaim.'
+          : `Hadiah event diterima: +${formatNumber(result.coinsAwarded)} Koin.`,
+        result.alreadyClaimed ? 'default' : 'success',
+      );
+      void notificationIndicatorsStore.refresh();
+      await loadEvent();
+      await rewardsStore.loadQuests(true);
+    } catch (error) {
+      if (!disposed) {
+        showToast(error instanceof Error ? error.message : 'Klaim event gagal.', 'error');
+      }
+    }
+  };
+
+  const loadEvent = async (): Promise<void> => {
+    eventStatus = 'loading';
+    activeEvent = null;
+    paintEventBanner();
+    if (activeTab === 3) paintPanel();
+    try {
+      const event = await socialService.getActiveEvent();
+      if (disposed) return;
+      activeEvent = event;
+      eventStatus = 'ready';
+      eventError = '';
+    } catch (error) {
+      if (disposed) return;
+      activeEvent = null;
+      eventStatus = 'error';
+      eventError = error instanceof Error ? error.message : 'Event gagal dimuat.';
+    }
+    paintEventBanner();
+    if (activeTab === 3) paintPanel();
   };
 
   const load = async (): Promise<void> => {
@@ -359,8 +506,10 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
 
   tabs.replaceChildren(...tabButtons.map(({ button }) => button));
   paintTabs();
+  paintEventBanner();
   paintPanel();
   void load();
+  void loadEvent();
 }
 
 export { meta, render };

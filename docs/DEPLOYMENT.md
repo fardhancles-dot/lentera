@@ -31,7 +31,8 @@ aplikasi tetap terbuka tetapi data tidak dapat dimuat.
 | --- | --- |
 | GitHub Pages | `https://fardhancles-dot.github.io/lentera/` |
 | Vercel (frontend) | `https://lentera-phi.vercel.app` |
-| Backend API (sementara, Vercel serverless) | `https://lentera-api-ten.vercel.app/api/v1` |
+| Backend API (Railway) | `https://lentera-api-production.up.railway.app/api/v1` |
+| Backend API lama (Vercel serverless, cadangan) | `https://lentera-api-ten.vercel.app/api/v1` |
 
 ## Perbedaan build
 
@@ -278,6 +279,30 @@ Checklist langkah tersisa (deploy backend, env, penghubungan, verifikasi) ada di
 >   `https://lentera-api-ten.vercel.app/api/v1` dan diverifikasi lewat GitHub API
 >   (15 Desember 2026).
 
+> **Pembaruan 16 Desember 2026 — backend pindah ke Railway (host Node permanen).**
+> Project Railway `lentera-api` dibuat dari folder `backend/` dengan Dockerfile yang sama;
+> build image berjalan di builder Railway. Service `lentera-api` di region default,
+> target port `3001`, status deployment `SUCCESS`.
+>
+> - URL publik: `https://lentera-api-production.up.railway.app/api/v1` (health 200,
+>   `databaseConfigured: true`; docs `/api/docs` 200).
+> - Variabel service: `NODE_ENV=production`, `PORT=3001`, `SUPABASE_URL`,
+>   `SUPABASE_ANON_KEY`, `CORS_ORIGINS=http://localhost:5173,http://localhost:4173,https://lentera-phi.vercel.app,https://fardhancles-dot.github.io`.
+> - `npm run verify:api-separation.mjs` terhadap URL Railway: **20 lulus, 0 gagal**.
+> - `npm run deploy:connect-api -- https://lentera-api-production.up.railway.app/api/v1 --remove-legacy`
+>   memperbarui `frontend/.env.local` dan env Vercel production/preview/development.
+> - Repository variable GitHub Actions `VITE_API_BASE_URL` diperbarui ke URL Railway
+>   lewat GitHub REST API (204).
+> - Frontend Vercel sudah di-deploy ulang (`npx vercel --prod --yes`): bundel live memakai
+>   URL Railway, tanpa kredensial Supabase, dan login live berhasil tanpa error konsol.
+> - GitHub Pages belum di-deploy ulang setelah cutover karena commit belum di-push; workflow
+>   akan memakai URL Railway saat push berikutnya ke `main`.
+> - Backend Vercel lama (`lentera-api-ten.vercel.app`) masih hidup sebagai cadangan dan
+>   belum dihapus. Batas body 4,5 MB tidak lagi berlaku pada backend Railway; upload media
+>   besar lewat Railway belum diuji langsung.
+> - Biaya Railway: usage workspace masih $0 pada saat deploy (estimasi $0,0002); pantau
+>   billing di dashboard Railway.
+>
 ## Integrasi Git Vercel
 
 Satu push ke `main` memicu dua pipeline: Vercel Production dan GitHub Pages. Push ke branch

@@ -14,7 +14,10 @@ import './styles/admin.css';
 import './styles/design-reference.css';
 import './styles/design.css';
 import './styles/design-animations.css';
+import './styles/multiplayer.css';
+import './styles/mobile-landscape.css';
 
+import { initMobileExperience } from './app/mobileExperience';
 import { Router } from './app/router';
 import { kikoMarkup, lampMarkup } from './components/brandArt';
 import { brand } from './config/brand';
@@ -26,6 +29,19 @@ import { sessionStore } from './stores/session.store';
 const rootElement = document.querySelector<HTMLElement>('#app');
 if (!rootElement) throw new Error('Elemen #app tidak ditemukan.');
 const root: HTMLElement = rootElement;
+
+// Pengalaman mobile: kunci landscape (manifest + Screen Orientation API) dan
+// fullscreen otomatis di browser mobile. Tidak ada layar perantara.
+initMobileExperience();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = `${import.meta.env.BASE_URL}sw.js`;
+    void navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL }).catch((error) => {
+      console.warn('[app] service worker gagal didaftarkan', error);
+    });
+  });
+}
 
 root.innerHTML = `
   <div class="boot-splash">

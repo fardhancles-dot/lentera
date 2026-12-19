@@ -315,15 +315,6 @@ export function createLearningJourney(
   root.style.setProperty('--journey-accent', subject.accent_color || '#58CC02');
   applyGlobalBackground(root);
 
-  const back = el(
-    'a',
-    {
-      class: 'journey-map__back',
-      attrs: { href: '/learn', 'aria-label': 'Kembali ke semua mata pelajaran' },
-    },
-    [icon('arrow-left', 20)],
-  );
-
   const fallbackIcon = (): SVGElement => icon(subjectIconName(subject.icon_key), 22);
   const subjectImage =
     typeof subject.icon_url === 'string' && subject.icon_url
@@ -373,7 +364,6 @@ export function createLearningJourney(
   ]);
 
   const hud = el('header', { class: 'journey-map__hud' }, [
-    back,
     subjectBadge,
     identity,
     progress,

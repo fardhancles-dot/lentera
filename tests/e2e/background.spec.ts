@@ -75,7 +75,7 @@ test('players have no background controls and both areas use the admin image', a
     test.skip(!session.ok, session.ok ? '' : session.reason);
 
     // 1) The player drawer and header expose no personal background controls.
-    await page.locator('.nav-item.more').click();
+    await page.locator('[data-open-drawer]').first().click();
     await expect(page.locator('.drawer')).toContainText('Keluar');
     await expect(page.locator('.drawer')).not.toContainText('Ganti Latar Foto');
     await expect(page.locator('.drawer')).not.toContainText('Latar Bawaan');

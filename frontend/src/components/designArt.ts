@@ -40,7 +40,26 @@ const P: Record<string, string> = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  board: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h6M7 12h4"/>',
+  door: '<path d="M5 3h9v18H5zM14 6l5 2v10l-5 2M10.5 12h.5"/>',
+  userplus: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>',
+  docedit: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h3"/>',
+  db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  bars: '<path d="M6 20V10M12 20V4M18 20v-8"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/>',
+  thumb: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.5 2.5V9h5a2 2 0 0 1 2 2.4l-1 6A2 2 0 0 1 17.5 19H7"/>',
+  clip2: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8 12h8M8 16h5"/>',
+  chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
+  send: '<path d="M21 3L3 11l7 3 3 7zM10 14l11-11"/>',
+  mega: '<path d="M3 10v4h4l8 5V5L7 10zM18 9a4 4 0 0 1 0 6"/>',
+  calchk: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/>',
+  male: '<circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
 };
+
 export const icon = (n: string, cls = 'ico') =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 
@@ -100,4 +119,12 @@ export const art: Record<string, string> = {
   bellg: A('<path d="M24 4a3 3 0 0 1 3 3v1.2c6 1.4 10 6.6 10 13.3V30l4 5c.8 1 .1 2.5-1.2 2.5H8.2C6.9 37.5 6.2 36 7 35l4-5V21.5c0-6.7 4-11.9 10-13.3V7a3 3 0 0 1 3-3z" fill="#ffc933" stroke="#e09a0c" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 40a6 6 0 0 0 12 0z" fill="#f0a914" stroke="#c98a0a" stroke-width="2" stroke-linejoin="round"/><path d="M15 21c0-4 2-7 6-8.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>'),
   gift: A('<rect x="8" y="26" width="48" height="32" rx="4" fill="var(--g1,#3ea0f2)"/><rect x="5" y="18" width="54" height="12" rx="4" fill="var(--g2,#6cc0ff)"/><rect x="28" y="18" width="8" height="40" fill="#ffc83d"/><path d="M32 18c-10-14-22-4-10 0zM32 18c10-14 22-4 10 0z" fill="none" stroke="#ffc83d" stroke-width="5" stroke-linejoin="round"/>', 64),
   bulb: A('<path d="M19 28c-5-4-6-9-3-13 3-5 12-5 15 0 3 4 2 9-3 13-1 1-2 3-2 5H21c0-2-1-4-2-5z" fill="#ffe36e" stroke="#d99a05" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 5v4M10 12l3 2M38 12l-3 2" stroke="#d99a05" stroke-width="2.5" stroke-linecap="round"/><rect x="20" y="36" width="8" height="4" rx="2" fill="#c98a0a"/><rect x="21" y="40" width="6" height="3" rx="1.5" fill="#8a5a2a"/><path d="M21 20c2-2 4-2 6 0" fill="none" stroke="#fff6b0" stroke-width="2" stroke-linecap="round"/>'),
+  silvers: A('<path d="M24 3l17 6v13c0 11-7 19-17 23C14 41 7 33 7 22V9z" fill="#aab6c8" stroke="#6a768a" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 8l12 4v10c0 8-5 14-12 17C17 36 12 30 12 22V12z" fill="#d8e0ee" stroke="#8a96aa" stroke-width="1.5"/><path d="M24 14l3.2 6.6 7.2.9-5.3 4.9 1.4 7.1L24 30l-6.5 3.5 1.4-7.1-5.3-4.9 7.2-.9z" fill="#fff" stroke="#8a96aa" stroke-width="1.2" stroke-linejoin="round"/>'),
+  golds: A('<path d="M24 3l17 6v13c0 11-7 19-17 23C14 41 7 33 7 22V9z" fill="#f5c542" stroke="#b8780a" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 8l12 4v10c0 8-5 14-12 17C17 36 12 30 12 22V12z" fill="#ffe27a" stroke="#c98a0a" stroke-width="1.5"/><path d="M24 14l3.2 6.6 7.2.9-5.3 4.9 1.4 7.1L24 30l-6.5 3.5 1.4-7.1-5.3-4.9 7.2-.9z" fill="#fff6c0" stroke="#c98a0a" stroke-width="1.2" stroke-linejoin="round"/>'),
+  card: A('<rect x="6" y="9" width="36" height="30" rx="5" fill="#3a8fe8" stroke="#1d5fa8" stroke-width="2.5"/><path d="M24 13l9 3v7c0 6-4 9-9 11-5-2-9-5-9-11v-7z" fill="#e6f3ff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 18l2 4 4.4.6-3.2 3 .8 4.4L24 28l-4 2 .8-4.4-3.2-3 4.4-.6z" fill="#ffd23f"/>'),
+  key: A('<circle cx="16" cy="16" r="9" fill="#ffd23f" stroke="#c98a0a" stroke-width="2.5"/><circle cx="16" cy="16" r="3.5" fill="#fff3a8" stroke="#c98a0a" stroke-width="1.5"/><path d="M23 23L40 40M32 32l5-5M37 37l5-5" fill="none" stroke="#e8a010" stroke-width="5" stroke-linecap="round"/>'),
+  playg: A('<path d="M12 6l30 18-30 18z" fill="#3fae1f" stroke="#2a7a10" stroke-width="3" stroke-linejoin="round"/>'),
+  gem: A('<path d="M24 44L5 19l6-11h26l6 11z" fill="#3ec0f5" stroke="#1b7fc4" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 8l6 11h14l6-11" fill="#8fe4ff" opacity=".7"/><path d="M5 19h38M17 19l7 25M31 19l-7 25" fill="none" stroke="#fff" stroke-width="1.8" opacity=".7" stroke-linejoin="round"/>'),
+  bell: A('<path d="M4 19q-3 6 0 13M44 19q3 6 0 13" fill="none" stroke="#ffd23f" stroke-width="2.5" stroke-linecap="round"/><path d="M24 5c-1.5 0-2.5 1-2.5 2.4C14 9 11 15 11 22v8l-4 5h34l-4-5v-8c0-7-3-13-10.5-14.6C26.5 6 25.5 5 24 5z" fill="#f5b628" stroke="#c98a0a" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 22c0-5 3-9 7-10" fill="none" stroke="#fff3a8" stroke-width="3" stroke-linecap="round" opacity=".8"/><circle cx="24" cy="40" r="4.5" fill="#e08a0a" stroke="#c98a0a" stroke-width="2"/>'),
 };
+

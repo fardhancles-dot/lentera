@@ -20,17 +20,9 @@ function hasJourneyStops(path: SubjectPath): boolean {
   );
 }
 
-function backLink(): HTMLElement {
-  return el('a', { class: 'back-link', attrs: { href: '/learn' } }, [
-    icon('arrow-left', 16),
-    'Semua mata pelajaran',
-  ]);
-}
-
 function renderUnavailable(path: SubjectPath | null, message: string): HTMLElement {
   return el('div', { class: 'journey-empty' }, [
     el('div', { class: 'journey-empty__card' }, [
-      backLink(),
       el('span', { class: 'journey-empty__art' }, [icon('map', 38)]),
       el('h1', {
         class: 'journey-empty__title',
@@ -54,7 +46,6 @@ function renderError(message: string, retry: () => void): HTMLElement {
 
   return el('div', { class: 'journey-empty' }, [
     el('div', { class: 'journey-empty__card' }, [
-      backLink(),
       el('span', { class: 'journey-empty__art' }, [icon('alert', 38)]),
       el('h1', { class: 'journey-empty__title', text: 'Peta belajar gagal dimuat' }),
       el('p', { class: 'journey-empty__body', text: message }),

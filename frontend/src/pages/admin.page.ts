@@ -1,5 +1,6 @@
 import type { PageModule } from '../app/router';
 import { avatar } from '../components/avatar';
+import { backHomeLink } from '../components/backHome';
 import { brandMark } from '../components/brandMark';
 import { icon, type IconName } from '../components/icons';
 import { showToast } from '../components/toast';
@@ -256,6 +257,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
       ]);
 
       const topbar = el('header', { class: 'admin-topbar' }, [
+        backHomeLink('admin-back'),
         menuButton,
         collapseButton,
         breadcrumb,

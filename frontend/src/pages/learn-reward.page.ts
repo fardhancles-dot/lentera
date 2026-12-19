@@ -37,7 +37,7 @@ function rewardChip(iconName: 'coin' | 'sparkles', label: string, value: string)
 }
 
 function buildDetail(detail: RewardDetail, onClaim: () => Promise<void>): HTMLElement {
-  const { subject, level, unit, node } = detail;
+  const { level, unit, node } = detail;
   const claimed = node.rewardClaimed;
   const locked = node.status === 'locked';
   const remaining = Math.max(0, level.nodeCount - level.completedCount);
@@ -162,10 +162,6 @@ function buildDetail(detail: RewardDetail, onClaim: () => Promise<void>): HTMLEl
   ]);
 
   return el('div', { class: 'reward-detail' }, [
-    el('a', { class: 'back-link', attrs: { href: `/learn/${subject.slug}` } }, [
-      icon('arrow-left', 16),
-      `Kembali ke ${subject.name}`,
-    ]),
     hero,
     statusBanner,
     el('div', { class: 'reward-layout' }, [

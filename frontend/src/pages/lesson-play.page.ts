@@ -1,4 +1,5 @@
 import type { PageModule } from '../app/router';
+import { backHomeLink, playLoadingView } from '../components/backHome';
 import { kikoMarkup } from '../components/brandArt';
 import { applyGlobalBackground } from '../components/globalBackground';
 import { createHintReveal, highlightHintOption } from '../components/hintReveal';
@@ -62,6 +63,7 @@ function errorView(
   }
 
   return el('div', { class: 'state-page play-state' }, [
+    el('div', { class: 'play-state__top' }, [backHomeLink()]),
     el('div', { class: 'state-card' }, [
       el('span', { class: 'state-card__icon' }, [icon('alert', 30)]),
       el('h1', { class: 'state-card__title', text: title }),
@@ -168,11 +170,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
   });
   void playerStore.load();
 
-  const host = el('div', { class: 'play-loading' }, [
-    el('span', { class: 'spinner' }),
-    el('p', { text: 'Menyiapkan lesson…' }),
-  ]);
-  ctx.outlet.append(host);
+  ctx.outlet.replaceChildren(playLoadingView('Menyiapkan lesson…'));
 
   const fail = (
     title: string,
@@ -188,8 +186,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     nextLevelSlug = null;
     allLevelsCompletedAfterPass = false;
     blockedSectionTitle = null;
-    host.className = 'play-loading';
-    host.replaceChildren(el('span', { class: 'spinner' }), el('p', { text: 'Menyiapkan lesson…' }));
+    ctx.outlet.replaceChildren(playLoadingView('Menyiapkan lesson…'));
 
     void (async () => {
       try {
@@ -279,14 +276,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
     const shell = el('div', { class: 'play-shell' }, [
       el('header', { class: 'play-top' }, [
-        el(
-          'a',
-          {
-            class: 'play-exit',
-            attrs: { href: backHref, 'aria-label': 'Keluar dari lesson' },
-          },
-          [icon('close', 20), el('span', { text: 'Keluar' })],
-        ),
+        backHomeLink(),
         el('div', { class: 'play-top__center' }, [
           el('p', { class: 'play-top__eyebrow', text: start.lesson.title }),
           progress,
@@ -602,12 +592,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     busy = true;
     stopHeartbeat();
     setProgress(progressBar, progress, start.questions.length, start.questions.length);
-    ctx.outlet.replaceChildren(
-      el('div', { class: 'play-loading' }, [
-        el('span', { class: 'spinner' }),
-        el('p', { text: 'Menghitung hasil dan menyimpan progres…' }),
-      ]),
-    );
+    ctx.outlet.replaceChildren(playLoadingView('Menghitung hasil dan menyimpan progres…'));
 
     try {
       summary = await lessonService.complete(start.attemptId);
@@ -727,6 +712,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     ]);
 
     const screen = el('div', { class: 'play-result-shell' }, [
+      el('div', { class: 'play-result-shell__top' }, [backHomeLink()]),
       el('div', { class: 'play-result', dataset: { passed: String(passed) } }, [
         art,
         el('span', { class: `play-result__badge ${passed ? '' : 'play-result__badge--retry'}` }, [

@@ -70,13 +70,13 @@ test('league, friends, notifications, and profile privacy work across two accoun
     await expect(hostPage.locator('.pf-rank')).toBeVisible({ timeout: 30_000 });
     await expect(hostPage.locator('.xp .lv')).toBeVisible();
     await expect(hostPage.locator('.xp .lv')).toContainText(/Lv \d+/);
-    await expect(hostPage.locator('.pf-id')).toHaveText(/^ID \d+$/);
+    await expect(hostPage.locator('.pf-id')).toContainText(/^ID: \d+$/);
     const accountIdText = (await hostPage.locator('.pf-id').textContent())?.trim() ?? '';
     const identityOrder = await hostPage.evaluate(() => {
       const info = document.querySelector('.pf-info');
       if (!info) return [];
       return Array.from(info.querySelectorAll('h2, .pf-h, .pf-id')).map((node) =>
-        // Chip ID memakai kelas desain `.join` + `.pf-id`, jadi periksa isinya.
+        // Chip ID memakai kelas desain `.pf2-chip` + `.pf-id`, jadi periksa isinya.
         node.classList.contains('pf-id') ? 'pf-id' : node.className || node.tagName,
       );
     });
@@ -250,8 +250,8 @@ test('league, friends, notifications, and profile privacy work across two accoun
     await hostPage.goto(`/players/${guestUsername}`);
     await expect(hostPage.locator('.pf-one .lv')).toContainText(/Lv \d+/, { timeout: 30_000 });
     await expect(hostPage.locator('.pf-one .xp > span')).not.toHaveText('— / — XP');
-    await expect(hostPage.locator('.pf-one .join').first()).not.toContainText('Bergabung —');
-    await expect(hostPage.locator('.pf-stats')).toContainText(/Total XP/);
+    await expect(hostPage.locator('.pf-one .pf2-join').first()).not.toContainText('Bergabung —');
+    await expect(hostPage.locator('.pf-stats')).toContainText('Rank Saat Ini');
     await expect(hostPage.locator('.pf-ach')).toContainText('Prestasi disembunyikan');
 
     // 11. Publik membuka prestasi untuk non-teman.
@@ -299,14 +299,14 @@ test('an unrelated visitor reads the profile owner account stats', async ({ brow
       (await hostPage.locator('.pf-h').textContent())?.replace('@', '').trim() ?? '';
     const hostLevel = await hostPage.locator('.pf-one .lv').textContent();
     const hostXp = await hostPage.locator('.pf-one .xp > span').textContent();
-    const hostJoin = await hostPage.locator('.pf-one .join').first().textContent();
+    const hostJoin = await hostPage.locator('.pf-one .pf2-join').first().textContent();
 
     await visitorPage.goto(`/players/${hostUsername}`);
     await expect(visitorPage.locator('.pf-one')).toBeVisible({ timeout: 30_000 });
     await expect(visitorPage.locator('.pf-one .pf-h')).toContainText(`@${hostUsername}`);
     await expect(visitorPage.locator('.pf-one .lv')).toHaveText(hostLevel ?? '');
     await expect(visitorPage.locator('.pf-one .xp > span')).toHaveText(hostXp ?? '');
-    await expect(visitorPage.locator('.pf-one .join').first()).toHaveText(hostJoin ?? '');
+    await expect(visitorPage.locator('.pf-one .pf2-join').first()).toHaveText(hostJoin ?? '');
     await expect(visitorPage.getByRole('link', { name: /Edit Profil/ })).toHaveCount(0);
   } finally {
     await hostPage.close();

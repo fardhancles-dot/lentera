@@ -1,0 +1,222 @@
+/*
+ * Lentera · Pengalaman mobile landscape.
+ *
+ * Dimuat paling akhir. Mengatur:
+ * 1) Garis besar kerangka penuh layar (tanpa scroll body / overscroll).
+ * 2) Tata letak desktop yang diskalakan untuk ponsel landscape (lebar <= 1023px):
+ *    header & komposisi desktop dipertahankan, ukuran menyesuaikan vh/vw.
+ * 3) Safe area (notch, Dynamic Island, gesture bar) dan kenyamanan sentuh.
+ * Desktop >= 1024px tidak terpengaruh.
+ */
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==========================================================================
+   Landscape mobile: susunan desktop dengan skala mengikuti layar
+   ========================================================================== */
+@media (orientation: landscape) and (max-width: 1023px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-root {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* Kerangka .dk-ref: panggung menjadi area gulir vertikal bila konten panjang. */
+  .dk-ref {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .dk-ref .stage {
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    scrollbar-width: thin;
+  }
+
+  /* Konten mengikuti isi (tidak terpotong), tetap minimal setinggi layar. */
+  .dk-ref .content:not(.legacy):not(.home) {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto;
+    padding-left: max(clamp(10px, 2.4vw, 22px), env(safe-area-inset-left, 0px));
+    padding-right: max(clamp(10px, 2.4vw, 22px), env(safe-area-inset-right, 0px));
+  }
+
+  /* Beranda tetap memakai panggung 16:9 (--u) yang sudah diskalakan desain. */
+  .dk-ref[data-page='beranda'] .stage {
+    overflow: hidden;
+  }
+
+  .dk-ref[data-page='beranda'] .content.home {
+    left: calc(var(--bx) + env(safe-area-inset-left, 0px));
+  }
+
+  .dk-ref[data-page='beranda'] .hdr--d {
+    left: calc(var(--bx) + env(safe-area-inset-left, 0px) + calc(912 * var(--u)));
+  }
+
+  /* Header desktop (resource + pengaturan + menu) tetap di kanan atas. */
+  .dk-ref .hdr--d {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: max(clamp(8px, 2vw, 18px), env(safe-area-inset-right, 0px));
+    gap: clamp(4px, 1.4vh, 8px);
+  }
+
+  .dk-ref .hdr--d .pill {
+    font-size: clamp(10px, 2.1vh, 15px);
+    padding: 0.3em 0.8em 0.3em 0.35em;
+    gap: 0.35em;
+  }
+
+  .dk-ref .hdr--d .pill .art {
+    width: clamp(18px, 4.6vh, 28px);
+    height: clamp(18px, 4.6vh, 28px);
+  }
+
+  .dk-ref .hdr--d .round {
+    width: clamp(28px, 7.4vh, 42px);
+    height: clamp(28px, 7.4vh, 42px);
+  }
+
+  .dk-ref .hdr--d .round .ico {
+    width: 56%;
+    height: 56%;
+  }
+
+  /* Tombol kembali desktop mengambang aman dari notch. */
+  .dk-ref:not([data-page='beranda']) .backbtn--d {
+    left: max(10px, env(safe-area-inset-left, 0px));
+    top: max(8px, env(safe-area-inset-top, 0px));
+    width: clamp(32px, 9.6vh, 44px);
+    height: clamp(32px, 9.6vh, 44px);
+    border-radius: clamp(10px, 3vh, 16px);
+  }
+
+  .dk-ref:not([data-page='beranda']) .content:not(.shell__main--journey) {
+    padding-left: max(clamp(54px, 10.5vh, 66px), calc(env(safe-area-inset-left, 0px) + 44px));
+  }
+
+  .dk-ref:not([data-page='beranda']) .journey-map__hud {
+    padding-left: max(clamp(54px, 10.5vh, 66px), calc(env(safe-area-inset-left, 0px) + 44px));
+  }
+
+  /* Kolom grid utama dibuat lentur agar tidak melebar keluar layar. */
+  .dk-ref .content:not(.legacy) {
+    column-gap: clamp(6px, 1.4vw, 14px);
+  }
+
+  .dk-ref .content.home {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.45fr) minmax(0, 0.85fr);
+  }
+
+  .dk-ref .content.friends {
+    grid-template-columns: minmax(0, 1fr) clamp(196px, 27vw, 280px);
+  }
+
+  .dk-ref .content.friends .fr-panel {
+    margin-top: clamp(34px, 9vh, 58px);
+    padding: clamp(8px, 1.8vh, 14px);
+    gap: clamp(4px, 1vh, 10px);
+  }
+
+  .dk-ref .content.friends .fr-bar {
+    flex-wrap: wrap;
+    gap: clamp(4px, 1vh, 8px);
+  }
+
+  .dk-ref .content.friends .fr-bar .go {
+    padding: clamp(6px, 1.6vh, 10px) clamp(14px, 3vw, 24px);
+    font-size: clamp(12px, 2.6vh, 16px);
+  }
+
+  .dk-ref .content.friends .fr-bar .chip-btn {
+    font-size: clamp(10px, 2vh, 13px);
+    padding: 0.55em 0.9em;
+  }
+
+  .dk-ref .content.friends .fr-bar .chip-btn .svgi,
+  .dk-ref .content.friends .fr-bar .chip-btn .ico {
+    width: 1.2em;
+    height: 1.2em;
+  }
+
+  .dk-ref .content.friends .fr-list {
+    overflow-y: auto;
+  }
+
+  .dk-ref .content.friends .fr-head h1 {
+    font-size: clamp(1.2rem, 5vh, 2rem);
+  }
+
+  .dk-ref .content.friends .fr-head p {
+    font-size: clamp(10px, 2.1vh, 14px);
+  }
+
+  /* Halaman yang memakai panel gulir internal tetap bisa digulir. */
+  .dk-ref .content:not(.legacy) [class*='-list'],
+  .dk-ref .content:not(.legacy) [class*='-panel'] {
+    min-height: 0;
+  }
+
+  /* Konten lama (.content.legacy) sudah punya area gulir sendiri. */
+  .dk-ref .content.legacy {
+    height: 100%;
+    padding-left: max(clamp(12px, 2.6vw, 26px), env(safe-area-inset-left, 0px));
+    padding-right: max(clamp(12px, 2.6vw, 26px), env(safe-area-inset-right, 0px));
+  }
+
+  .dk-ref .content.legacy.shell__main--journey .page {
+    height: 100%;
+  }
+
+  /* Layar penuh game (latihan, lesson, With Friends play) aman dari notch. */
+  .play-shell,
+  .play-result-shell,
+  .mp-play-shell {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .play-top {
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .play-footer {
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Halaman auth: panel & visual tetap berdampingan seperti desktop. */
+  .auth-shell {
+    min-height: 100dvh;
+  }
+}
+
+/* Tombol sentuh tetap nyaman di layar pendek (tidak di bawah ~36px). */
+@media (orientation: landscape) and (max-width: 1023px) and (pointer: coarse) {
+  .dk-ref button,
+  .dk-ref a.btn,
+  .dk-ref .btn,
+  .dk-ref .inv,
+  .dk-ref .go {
+    touch-action: manipulation;
+  }
+}

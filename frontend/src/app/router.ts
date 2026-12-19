@@ -19,6 +19,16 @@ export interface PageModule {
   render: (ctx: RouteContext) => void | Promise<void>;
 }
 
+/** Guard navigasi opsional per halaman; mengembalikan false untuk menahan navigasi. */
+export type NavigationGuard = (url: string) => boolean;
+
+let navigationGuard: NavigationGuard | null = null;
+
+/** Dipasang halaman yang sedang berjalan (mis. pertandingan aktif) dan dilepas saat pindah. */
+export function setNavigationGuard(guard: NavigationGuard | null): void {
+  navigationGuard = guard;
+}
+
 type Access = 'public' | 'guest' | 'authenticated' | 'onboarded' | 'staff';
 
 interface RouteDefinition {
@@ -155,9 +165,34 @@ const routes: RouteDefinition[] = [
     load: () => import('../pages/with-friends.page'),
   },
   {
+    pattern: '/with-friends/play/:matchId',
+    access: 'onboarded',
+    load: () => import('../pages/with-friends-play.page'),
+  },
+  {
     pattern: '/ranked',
     access: 'onboarded',
     load: () => import('../pages/ranked.page'),
+  },
+  {
+    pattern: '/classroom',
+    access: 'onboarded',
+    load: () => import('../pages/classroom.page'),
+  },
+  {
+    pattern: '/rank-rewards',
+    access: 'onboarded',
+    load: () => import('../pages/rank-rewards.page'),
+  },
+  {
+    pattern: '/rank-history',
+    access: 'onboarded',
+    load: () => import('../pages/rank-history.page'),
+  },
+  {
+    pattern: '/guild',
+    access: 'onboarded',
+    load: () => import('../pages/guild.page'),
   },
   {
     pattern: '/multiplayer',
@@ -269,7 +304,15 @@ export class Router {
   private renderToken = 0;
   private currentUrl = '';
   private started = false;
+  private depth = 0;
   private unsubscribeRecovery: (() => void) | null = null;
+
+  private readDepth(state: unknown): number {
+    const value = (state as { __lenteraDepth?: unknown } | null)?.__lenteraDepth;
+    return typeof value === 'number' && Number.isFinite(value) && value > 0
+      ? Math.floor(value)
+      : 0;
+  }
 
   constructor(outlet: HTMLElement) {
     this.outlet = outlet;
@@ -291,7 +334,19 @@ export class Router {
     });
 
     window.addEventListener('popstate', () => {
-      void this.render(stripBase(window.location.pathname) + window.location.search, false);
+      const nextUrl = stripBase(window.location.pathname) + window.location.search;
+      if (navigationGuard && !navigationGuard(nextUrl)) {
+        // Tahan navigasi keluar halaman (mis. tombol kembali browser) lalu
+        // kembalikan URL ke halaman yang sedang aktif.
+        window.history.pushState(
+          { ...(window.history.state ?? {}), __lenteraDepth: this.depth },
+          '',
+          withBase(this.currentUrl || nextUrl),
+        );
+        return;
+      }
+      this.depth = this.readDepth(window.history.state);
+      void this.render(nextUrl, false);
     });
 
     document.addEventListener('click', (event) => {
@@ -317,16 +372,28 @@ export class Router {
       this.navigate(stripBase(url.pathname) + url.search + url.hash);
     });
 
+    this.depth = this.readDepth(window.history.state);
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), __lenteraDepth: this.depth },
+      '',
+      window.location.href,
+    );
     await this.render(stripBase(window.location.pathname) + window.location.search, true);
   }
 
   navigate(url: string, options: { replace?: boolean } = {}): void {
     if (url === this.currentUrl) return;
+    if (navigationGuard && !navigationGuard(url)) return;
     const browserUrl = withBase(url);
     if (options.replace) {
-      window.history.replaceState(null, '', browserUrl);
+      window.history.replaceState(
+        { ...(window.history.state ?? {}), __lenteraDepth: this.depth },
+        '',
+        browserUrl,
+      );
     } else {
-      window.history.pushState(null, '', browserUrl);
+      this.depth += 1;
+      window.history.pushState({ __lenteraDepth: this.depth }, '', browserUrl);
     }
     void this.render(url, false);
   }

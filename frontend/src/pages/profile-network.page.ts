@@ -100,10 +100,6 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
           ? `Akun yang mengikuti @${username}.`
           : `Akun yang diikuti oleh @${username}.`,
     }),
-    el('a', { class: 'back-link', attrs: { href: '/profile' } }, [
-      icon('arrow-left', 16),
-      'Kembali ke Profil',
-    ]),
     el('section', { class: 'card follow-page' }, [
       el('div', { class: 'follow-page__head' }, [
         el('h2', { class: 'card__title', text: `Daftar ${label}` }),

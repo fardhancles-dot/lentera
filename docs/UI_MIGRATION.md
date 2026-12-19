@@ -364,3 +364,32 @@ Selector keduanya sudah disesuaikan dengan halaman baru.
    setelah desainnya disetujui.
 5. Tambahkan aset latar bitmap bila pemilik menyediakan file aslinya; saat ini
    latar dunia memakai SVG/CSS seperti folder referensi.
+
+## 13. Migrasi desain terbaru dari `D:\asset lenteraa` (Desember 2026)
+
+Folder `lentera-sikiko` berisi desain yang lebih baru dari migrasi di atas:
+Ruang Kelas, Guild, Ranked, Hadiah Rank, Riwayat Rank, profil `pf2-*`, dan HUD
+Beranda `hx-*` tanpa sidebar. Desain disalin, bukan dibuat ulang.
+
+- `main.css` sumber di-scope ulang oleh `scripts/scope-design-css.mjs` menjadi
+  `frontend/src/styles/design-reference.css` (1626 aturan, scope `.dk-ref`).
+  Satu `}` berlebih di sumber setelah `@media` Guild dibuang oleh scoper.
+- `designArt.ts` diisi ikon/art baru dari `icons.ts` sumber (guild, rank, koin,
+  diamond, kunci, kartu, dll.); `designRank.ts` menyalin `RankDemo.ts`.
+- Shell `appLayout.ts` memakai tombol kembali global, HUD Beranda, bottom nav
+  mobile, dan drawer. Menu utama ditambahkan ke drawer agar tetap terjangkau
+  di desktop (desain sumber tidak punya sidebar).
+- Halaman baru: `/classroom`, `/guild`, `/rank-rewards`, `/rank-history`.
+  Semuanya **UI-only** dan jujur: tidak ada data palsu; tombol aksi yang belum
+  punya backend dinonaktifkan. Panel teman Ruang Kelas memakai data teman asli.
+- Halaman yang dihubungkan ulang dengan sistem lama: Beranda (`home.page.ts`),
+  Profil (`profileView.ts`), Leaderboard (`leaderboard-rank.page.ts`), Ranked
+  (`ranked.page.ts`).
+- Aset guild disalin ke `frontend/public/assets/guild/`.
+- `rank-system` (pustaka animasi rank mandiri, 353 berkas) tidak diimpor oleh
+  `lentera-sikiko`; belum disalin ke bundle produksi karena backend rank belum ada.
+  Visual `RankDemo.ts` sudah dipakai untuk emblem Ranked/Profil/Hadiah.
+- Pengujian: typecheck lulus, build lulus, 183 unit test lulus, 15 uji rute
+  baru desktop+mobile lulus tanpa error console/overflow. Uji rute penuh
+  `app-smoke.spec.ts` terhambat `ERR_INSUFFICIENT_RESOURCES` dari Vite dev server
+  saat banyak reload berturut-turut (muncul acak, bukan pada rute tertentu).

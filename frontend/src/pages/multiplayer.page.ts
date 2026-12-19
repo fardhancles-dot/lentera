@@ -9,11 +9,6 @@ const meta = { title: 'Multiplayer' };
 
 function render(ctx: Parameters<PageModule['render']>[0]): void {
   const head = el('div', { class: 'dk-pagehead' }, [
-    el('a', {
-      class: 'dk-pagehead__back',
-      attrs: { href: '/app', 'aria-label': 'Kembali ke Beranda' },
-      html: icon('back'),
-    }),
     el('div', {}, [
       el('h1', { text: 'Multiplayer' }),
       el('p', { text: 'Bermain bersama pemain lain dalam satu pertandingan.' }),

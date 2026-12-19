@@ -4,6 +4,7 @@ import { art as designArt, icon as designIcon } from '../components/designArt';
 import { face } from '../components/designMascot';
 import { applyGlobalBackground } from '../components/globalBackground';
 import { createNotificationDot } from '../components/notificationDot';
+import { startMultiplayerRealtime } from '../components/multiplayerRealtime';
 import { showToast } from '../components/toast';
 import { contentService } from '../services/content.service';
 import {
@@ -27,6 +28,10 @@ export type NavKey =
   | 'leaderboard'
   | 'leaderboardXp'
   | 'ranked'
+  | 'classroom'
+  | 'guild'
+  | 'rankRewards'
+  | 'rankHistory'
   | 'multiplayer'
   | 'wallet'
   | 'diamond'
@@ -45,12 +50,7 @@ interface NavItem {
   icon: string;
 }
 
-/**
- * Urutan navigasi mengikuti desain: Beranda, Belajar, Latihan, Toko,
- * Misi, Profil, Tas, Teman, Leaderboard (papan XP), Lainnya.
- * Halaman Ranked, Multiplayer, dan With Friends belum punya sistem sehingga
- * tidak ditautkan dari menu.
- */
+/** Item navigasi (drawer "Lainnya" + bottom nav). */
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', href: '/app', label: 'Beranda', shortLabel: 'Beranda', icon: 'home' },
   { key: 'learn', href: '/learn', label: 'Belajar', shortLabel: 'Belajar', icon: 'book' },
@@ -66,6 +66,7 @@ const NAV_ITEMS: NavItem[] = [
     shortLabel: 'With Friends',
     icon: 'users',
   },
+  { key: 'friends', href: '/friends', label: 'Teman', shortLabel: 'Teman', icon: 'users' },
   {
     key: 'leaderboard',
     href: '/leaderboard/xp',
@@ -75,6 +76,28 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'ranked', href: '/ranked', label: 'Ranked', shortLabel: 'Ranked', icon: 'trophy' },
   {
+    key: 'classroom',
+    href: '/classroom',
+    label: 'Ruang Kelas',
+    shortLabel: 'Ruang Kelas',
+    icon: 'board',
+  },
+  { key: 'guild', href: '/guild', label: 'Guild', shortLabel: 'Guild', icon: 'shield' },
+  {
+    key: 'rankRewards',
+    href: '/rank-rewards',
+    label: 'Hadiah Rank',
+    shortLabel: 'Hadiah Rank',
+    icon: 'giftl',
+  },
+  {
+    key: 'rankHistory',
+    href: '/rank-history',
+    label: 'Riwayat Rank',
+    shortLabel: 'Riwayat Rank',
+    icon: 'history',
+  },
+  {
     key: 'multiplayer',
     href: '/multiplayer',
     label: 'Multiplayer',
@@ -83,7 +106,6 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'wallet', href: '/wallet', label: 'Wallet', shortLabel: 'Wallet', icon: 'bag' },
   { key: 'diamond', href: '/diamond', label: 'Coin & Diamond Shop', shortLabel: 'Diamond', icon: 'star' },
-  { key: 'friends', href: '/friends', label: 'Teman', shortLabel: 'Teman', icon: 'users' },
   { key: 'inbox', href: '/inbox', label: 'Kotak Masuk', shortLabel: 'Kotak', icon: 'inbox' },
   {
     key: 'notifications',
@@ -103,29 +125,31 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'developer', href: '/admin', label: 'Admin Dashboard', shortLabel: 'Admin', icon: 'shield' },
 ];
 
-const SIDEBAR_KEYS: readonly NavKey[] = [
+/**
+ * Menu lama dan halaman baru tetap bisa diakses dari "Lainnya".
+ * Teman TIDAK diganti With Friends: keduanya halaman dan sistem berbeda.
+ */
+const DRAWER_KEYS: readonly NavKey[] = [
+  // Menu utama juga ada di drawer agar tetap terjangkau di desktop.
   'home',
   'learn',
   'practice',
   'shop',
-  'quests',
   'profile',
-  'inventory',
+  'withFriends',
   'friends',
-  'leaderboard',
-];
-
-/**
- * Menu lama tanpa slot di desain baru tetap bisa diakses dari "Lainnya".
- * Teman TIDAK diganti With Friends: keduanya halaman dan sistem berbeda.
- */
-const DRAWER_KEYS: readonly NavKey[] = [
+  'ranked',
+  'classroom',
+  'guild',
+  'rankRewards',
+  'rankHistory',
   'quests',
-  'friends',
+  'inventory',
+  'leaderboardXp',
   'wallet',
+  'diamond',
   'inbox',
   'notifications',
-  'leaderboardXp',
   'settings',
 ];
 
@@ -144,6 +168,11 @@ const PAGE_SLUG: Partial<Record<NavKey, string>> = {
   withFriends: 'withfriends',
   leaderboard: 'leaderboard',
   notifications: 'notifikasi',
+  ranked: 'ranked',
+  classroom: 'ruangkelas',
+  guild: 'guild',
+  rankRewards: 'hadiahrank',
+  rankHistory: 'riwayatrank',
 };
 
 const itemFor = (key: NavKey): NavItem => NAV_ITEMS.find((item) => item.key === key)!;
@@ -198,18 +227,19 @@ function resourceChips(rootClass: 'stats-d' | 'stats-m'): ResourceView {
     value: HTMLElement,
     plusHref: string | null,
     plusLabel: string,
-  ): HTMLElement => {
+  ): { pill: HTMLElement; valueLink: HTMLAnchorElement } => {
     const pill = el('span', {
-      class: `pill stat s-${kind}`,
+      class: `pill sp stat s-${kind}`,
       attrs: { title: label },
     });
 
+    // HUD hanya menampilkan ikon + angka; nama resource cukup untuk pembaca layar.
     const valueLink = el('a', {
       class: 'dk-pill-value',
       attrs: { href, 'aria-label': label },
     });
     valueLink.innerHTML = designArt[kind] ?? '';
-    valueLink.append(el('span', { class: 'sr', text: label }), value);
+    valueLink.append(value);
     pill.append(valueLink);
 
     if (plusHref) {
@@ -221,11 +251,11 @@ function resourceChips(rootClass: 'stats-d' | 'stats-m'): ResourceView {
       pill.append(plus);
     }
 
-    return pill;
+    return { pill, valueLink };
   };
 
-  const coinPill = buildPill('coin', 'Koin', '/wallet', coinValue, '/diamond', 'Tambah Koin');
-  const diamondPill = buildPill(
+  const coin = buildPill('coin', 'Koin', '/wallet', coinValue, '/diamond', 'Tambah Koin');
+  const diamond = buildPill(
     'diamond',
     'Diamond',
     '/diamond',
@@ -233,8 +263,12 @@ function resourceChips(rootClass: 'stats-d' | 'stats-m'): ResourceView {
     '/diamond',
     'Tambah Diamond',
   );
-  const heartPill = buildPill('heart', 'Nyawa', '/wallet', heartsValue, '/wallet', 'Isi Nyawa');
-  const streakPill = buildPill('flame', 'Streak', '/wallet', streakValue, null, '');
+  const heart = buildPill('heart', 'Nyawa', '/wallet', heartsValue, '/wallet', 'Isi Nyawa');
+  const streak = buildPill('flame', 'Streak', '/wallet', streakValue, null, '');
+  const coinPill = coin.pill;
+  const diamondPill = diamond.pill;
+  const heartPill = heart.pill;
+  const streakPill = streak.pill;
 
   const root = el(
     'div',
@@ -256,16 +290,31 @@ function resourceChips(rootClass: 'stats-d' | 'stats-m'): ResourceView {
     const coins = data ? data.coins : null;
     const diamonds = data ? data.diamonds : null;
 
-    coinValue.textContent = data ? formatNumber(data.coins) : '—';
-    diamondValue.textContent = data ? formatNumber(data.diamonds) : '—';
-    heartsValue.textContent = data ? String(data.hearts.current) : '—';
-    streakValue.textContent = data ? String(data.streak.current) : '—';
+    const coinsText = data ? formatNumber(data.coins) : '—';
+    const diamondsText = data ? formatNumber(data.diamonds) : '—';
+    const heartsText = data ? String(data.hearts.current) : '—';
+    const streakText = data ? String(data.streak.current) : '—';
 
-    heartPill.setAttribute(
-      'title',
-      data ? `Nyawa ${data.hearts.current} dari ${data.hearts.max}` : 'Nyawa',
-    );
-    streakPill.setAttribute('title', data ? `Streak ${data.streak.current} hari` : 'Streak');
+    coinValue.textContent = coinsText;
+    diamondValue.textContent = diamondsText;
+    heartsValue.textContent = heartsText;
+    streakValue.textContent = streakText;
+
+    coinPill.classList.toggle('is-long', coinsText.length >= 6);
+    diamondPill.classList.toggle('is-long', diamondsText.length >= 6);
+    heartPill.classList.toggle('is-long', heartsText.length >= 3);
+    streakPill.classList.toggle('is-long', streakText.length >= 3);
+
+    const heartsLabel = data
+      ? `Nyawa ${data.hearts.current} dari ${data.hearts.max}`
+      : 'Nyawa';
+    const streakLabel = data ? `Streak ${data.streak.current} hari` : 'Streak';
+    heartPill.setAttribute('title', heartsLabel);
+    streakPill.setAttribute('title', streakLabel);
+    coin.valueLink.setAttribute('aria-label', `Koin ${coinsText}`);
+    diamond.valueLink.setAttribute('aria-label', `Diamond ${diamondsText}`);
+    heart.valueLink.setAttribute('aria-label', heartsLabel);
+    streak.valueLink.setAttribute('aria-label', streakLabel);
 
     if (hearts !== null && lastHearts !== null && hearts < lastHearts) {
       heartTimer = pulse(heartPill, 'is-losing', heartTimer);
@@ -298,7 +347,6 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   const user = state.user;
   if (!user) return;
 
-  const displayName = user.profile.display_name || user.profile.username;
   const isStaff = user.role === 'developer' || user.role === 'admin';
   const site = contentService.settings;
 
@@ -310,41 +358,6 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
       ctx.navigate('/login', { replace: true });
     })();
   };
-
-  /* ---------- Sidebar ---------- */
-  const moreButton = el(
-    'button',
-    {
-      class: 'nav-item more',
-      attrs: {
-        type: 'button',
-        'aria-label': 'Buka menu lainnya',
-        'aria-expanded': 'false',
-        'aria-controls': 'app-drawer',
-      },
-    },
-    [el('span', { class: 'dk-dot-host', html: designIcon('menu') }), el('span', { text: 'Lainnya' })],
-  );
-  const moreDot = createNotificationDot();
-  moreButton.querySelector('.dk-dot-host')?.append(moreDot.root);
-
-  const sidebar = el('aside', { class: 'sidebar', attrs: { 'aria-label': 'Navigasi utama' } }, [
-    el('a', { class: 'brand', attrs: { href: '/app' } }, [
-      el('span', { class: 'dk-face', html: face() }),
-      el('b', {}, ['Lentera', el('br'), 'SiKiko']),
-    ]),
-    el(
-      'nav',
-      { attrs: { 'aria-label': 'Menu utama' } },
-      SIDEBAR_KEYS.map((key) => navLink(itemFor(key), options.active)),
-    ),
-    moreButton,
-    el('a', { class: 'me', attrs: { href: '/profile' } }, [
-      avatar(user.profile.avatar_key, 'sm', user.profile.avatar_url),
-      el('b', { text: displayName }),
-      el('small', { text: 'Edition' }),
-    ]),
-  ]);
 
   /* ---------- Header sumber daya ---------- */
   const resources = resourceChips('stats-d');
@@ -367,6 +380,7 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
       'aria-label': 'Buka menu',
       'aria-expanded': 'false',
       'aria-controls': 'app-drawer',
+      'data-open-drawer': '',
     },
   });
   const hamburgerGlyph = el('span', { class: 'dk-dot-host', html: designIcon('menu') });
@@ -381,14 +395,40 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
       html: designIcon('gear'),
     }),
     bellLink,
+    // Menu "Lainnya" juga tersedia di desktop agar halaman lama tetap terjangkau.
+    el('button', {
+      class: 'round',
+      attrs: {
+        type: 'button',
+        'aria-label': 'Buka menu lainnya',
+        'aria-controls': 'app-drawer',
+        'data-open-drawer': '',
+      },
+      html: designIcon('menu'),
+    }),
   ]);
 
+  const backHref = '/app';
+  const backMobile = el('a', {
+    class: 'backbtn backbtn--m',
+    attrs: { href: backHref, 'aria-label': 'Kembali ke Beranda', title: 'Kembali ke Beranda' },
+    html: designIcon('back'),
+  });
+
   const mobileHeader = el('header', { class: 'hdr hdr--m' }, [
+    backMobile,
     hamburger,
-    el('div', { class: 'brand-pill' }, [
-      el('b', { text: site.siteName || 'Lentera SiKiko' }),
-      el('small', { text: site.tagline || 'Belajar, Bermain, Bertumbuh' }),
-    ]),
+    el(
+      'a',
+      {
+        class: 'brand-pill',
+        attrs: { href: '/app', 'aria-label': 'Ke halaman utama' },
+      },
+      [
+        el('b', { text: site.siteName || 'Lentera SiKiko' }),
+        el('small', { text: site.tagline || 'Belajar, Bermain, Bertumbuh' }),
+      ],
+    ),
     mobileResources.root,
     el('a', { class: 'hdr-avatar', attrs: { href: '/profile', 'aria-label': 'Buka profil' } }, [
       avatar(user.profile.avatar_key, 'xs', user.profile.avatar_url),
@@ -411,7 +451,7 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
 
   const closeDrawerButton = el('button', {
     class: 'x',
-    attrs: { type: 'button', 'aria-label': 'Tutup menu' },
+    attrs: { type: 'button', 'aria-label': 'Tutup menu', 'data-close-drawer': '' },
     html: designIcon('x'),
   });
 
@@ -453,7 +493,7 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
     }, [...drawerLinks, leaveButton]),
   );
 
-  const overlay = el('div', { class: 'overlay' });
+  const overlay = el('div', { class: 'overlay', attrs: { 'data-close-drawer': '' } });
   const drawerLayer = el('div', { class: 'dr-layer' }, [overlay, drawerPanel]);
 
   let focusTrap: (() => void) | null = null;
@@ -462,15 +502,19 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
 
   const root = el('div', {
     class: 'dk-ref',
-    attrs: { 'data-page': PAGE_SLUG[options.active] ?? 'beranda' },
+    // Halaman tanpa slug khusus memakai 'lainnya' agar tidak dianggap Beranda
+    // (yang akan menyembunyikan tombol kembali dan mengubah header HUD).
+    attrs: { 'data-page': PAGE_SLUG[options.active] ?? 'lainnya' },
   });
+
+  const triggers = () => Array.from(root.querySelectorAll<HTMLElement>('[data-open-drawer]'));
 
   const openDrawer = () => {
     if (drawerOpen) return;
     drawerOpen = true;
     lastFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    for (const trigger of [hamburger, moreButton]) trigger.setAttribute('aria-expanded', 'true');
+    for (const trigger of triggers()) trigger.setAttribute('aria-expanded', 'true');
     root.classList.add('drawer-open');
     document.documentElement.classList.add('app-drawer-open');
     focusTrap = trapFocus(drawerPanel);
@@ -480,18 +524,20 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   const closeDrawer = (restoreFocus = false) => {
     if (!drawerOpen) return;
     drawerOpen = false;
-    for (const trigger of [hamburger, moreButton]) trigger.setAttribute('aria-expanded', 'false');
+    for (const trigger of triggers()) trigger.setAttribute('aria-expanded', 'false');
     root.classList.remove('drawer-open');
     document.documentElement.classList.remove('app-drawer-open');
     focusTrap?.();
     focusTrap = null;
-    if (restoreFocus) (lastFocused ?? moreButton).focus();
+    if (restoreFocus) (lastFocused ?? hamburger).focus();
   };
 
-  hamburger.addEventListener('click', openDrawer);
-  moreButton.addEventListener('click', openDrawer);
-  closeDrawerButton.addEventListener('click', () => closeDrawer(true));
-  overlay.addEventListener('click', () => closeDrawer(true));
+  root.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('[data-open-drawer]')) openDrawer();
+    else if (target.closest('[data-close-drawer]')) closeDrawer(true);
+  });
   for (const link of drawerLinks) link.addEventListener('click', () => closeDrawer(false));
 
   const onDocumentKeyDown = (event: KeyboardEvent) => {
@@ -556,14 +602,31 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
   applyGlobalBackground(stage);
   stage.append(desktopHeader, mobileHeader, announcementSlot, pageContent);
 
+  const desktopBack = el('a', {
+    class: 'backbtn backbtn--d',
+    attrs: { href: backHref, 'aria-label': 'Kembali ke Beranda', title: 'Kembali ke Beranda' },
+    html: designIcon('back'),
+  });
+
+  // Tombol kembali selalu menuju Beranda lewat router aplikasi, bukan history browser.
+  const goHome = (event: MouseEvent) => {
+    event.preventDefault();
+    ctx.navigate(backHref);
+  };
+  backMobile.addEventListener('click', goHome);
+  desktopBack.addEventListener('click', goHome);
+
   const bottomNav = el(
     'nav',
     { class: 'bnav', attrs: { 'aria-label': 'Navigasi cepat' } },
     MOBILE_NAV_KEYS.map((key) => navLink(itemFor(key), options.active)),
   );
 
-  root.append(el('div', { class: 'app' }, [sidebar, stage]), bottomNav, drawerLayer);
+  root.append(el('div', { class: 'app' }, [desktopBack, stage]), bottomNav, drawerLayer);
   ctx.outlet.append(root);
+
+  // Panel undangan multiplayer muncul di halaman mana pun selama pemain login.
+  startMultiplayerRealtime(ctx);
 
   /* ---------- Data sumber daya ---------- */
   for (const view of [resources, mobileResources]) {
@@ -596,12 +659,7 @@ export function renderAppLayout(ctx: RouteContext, options: AppLayoutOptions): v
     const drawerActive = drawerIndicatorActive(indicatorState.counts);
     bellDot.setActive(indicatorState.counts.notifications > 0);
     hamburgerDot.setActive(drawerActive);
-    moreDot.setActive(drawerActive);
     hamburger.setAttribute('aria-label', drawerActive ? 'Buka menu, ada aktivitas baru' : 'Buka menu');
-    moreButton.setAttribute(
-      'aria-label',
-      drawerActive ? 'Buka menu lainnya, ada aktivitas baru' : 'Buka menu lainnya',
-    );
   };
 
   paintIndicators(notificationIndicatorsStore.getState());

@@ -13,6 +13,13 @@ const ROUTES: { path: string; heading: RegExp }[] = [
   { path: '/mastery', heading: /Mastery|Penguasaan/i },
   { path: '/profile', heading: /Profil/i },
   { path: '/settings', heading: /Pengaturan/i },
+  { path: '/leaderboard', heading: /Leaderboard/i },
+  { path: '/with-friends', heading: /With Friends/i },
+  { path: '/ranked', heading: /Ranked/i },
+  { path: '/classroom', heading: /Ruang Kelas/i },
+  { path: '/rank-rewards', heading: /Hadiah Rank/i },
+  { path: '/rank-history', heading: /Riwayat Rank/i },
+  { path: '/guild', heading: /Guild/i },
 ];
 
 async function assertNoOverflow(page: Page): Promise<void> {
@@ -29,6 +36,7 @@ test('every app route renders without page errors', async ({ page }) => {
   test.skip(!session.ok, session.ok ? '' : session.reason);
 
   for (const route of ROUTES) {
+    await test.step(route.path, async () => {
     await page.goto(route.path);
     await expect(page.locator('main#main')).toBeVisible();
     await expect(page.locator('h1, h2').first()).toBeVisible();
@@ -47,6 +55,7 @@ test('every app route renders without page errors', async ({ page }) => {
         timeout: 30_000,
       });
     }
+    });
   }
 
   expect(errors).toEqual([]);
@@ -62,7 +71,8 @@ test('Toko and Tas render separate content and link to each other', async ({ pag
   await expect(page.locator('.store-items .item').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.bag-grid')).toHaveCount(0);
 
-  await page.locator('.sidebar .nav-item[href="/inventory"]').click();
+  await page.locator('[data-open-drawer]').first().click();
+  await page.locator('.drawer .dr-item[href="/inventory"]').click();
   await page.waitForURL(/\/inventory$/);
   await expect(page.locator('.content h1')).toContainText(/Tas/);
   await expect(page.locator('.bag-grid .bg-card, .bag-grid .empty').first()).toBeVisible({
@@ -70,7 +80,8 @@ test('Toko and Tas render separate content and link to each other', async ({ pag
   });
   await expect(page.locator('.store-items .item')).toHaveCount(0);
 
-  await page.locator('.sidebar .nav-item[href="/shop"]').click();
+  await page.locator('[data-open-drawer]').first().click();
+  await page.locator('.drawer .dr-item[href="/shop"]').click();
   await page.waitForURL(/\/shop$/);
   await expect(page.locator('.content h1')).toContainText(/Toko/);
 

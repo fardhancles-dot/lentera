@@ -1,6 +1,8 @@
 import type { PageModule } from '../app/router';
+import { avatar } from '../components/avatar';
 import { art, icon } from '../components/designArt';
 import { Mascot } from '../components/designMascot';
+import { audioEngine } from '../game/audio/audioEngine';
 import { renderAppLayout } from '../layouts/appLayout';
 import { studyService } from '../services/study.service';
 import { playerStore } from '../stores/player.store';
@@ -8,6 +10,9 @@ import { sessionStore } from '../stores/session.store';
 import { el, formatNumber } from '../utils/dom';
 
 const meta = { title: 'Beranda' };
+
+const HX_DART =
+  '<svg viewBox="0 0 72 72" class="art" aria-hidden="true"><circle cx="30" cy="42" r="26" fill="#ff6fae" stroke="#fff" stroke-width="3"/><circle cx="30" cy="42" r="19" fill="#fff"/><circle cx="30" cy="42" r="13" fill="#ff6fae"/><circle cx="30" cy="42" r="7" fill="#fff"/><circle cx="30" cy="42" r="3.2" fill="#ff6fae"/><path d="M30 42L58 14" stroke="#b9651f" stroke-width="4.6" stroke-linecap="round"/><path d="M30 42L58 14" stroke="#f0a24c" stroke-width="2.2" stroke-linecap="round"/><path d="M52 20l2-12 10 4zM58 26l12-2-4-10z" fill="#ffd9a0" stroke="#d98a3a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
 function greetingForHour(hour: number): string {
   if (hour < 11) return 'Selamat Pagi,';
@@ -40,6 +45,81 @@ function menuButton(
   return link;
 }
 
+/** Navigasi HUD desktop Beranda dari desain (`HudNav` di Home.ts). */
+function hudItem(cls: string, iconKey: string, label: string, href: string): HTMLAnchorElement {
+  const link = el('a', {
+    class: cls,
+    attrs: { href, 'aria-current': href === '/app' ? 'page' : null },
+  });
+  link.innerHTML = icon(iconKey);
+  link.append(el('span', { text: label }));
+  return link;
+}
+
+function buildHudNav(): HTMLElement[] {
+  const sideItems: [string, string, string][] = [
+    ['home', 'Beranda', '/app'],
+    ['book', 'Belajar', '/learn'],
+    ['play', 'Latihan', '/practice'],
+    ['store', 'Toko', '/shop'],
+    ['flag', 'Misi', '/quests'],
+    ['users', 'With Friends', '/with-friends'],
+    ['board', 'Ruang Kelas', '/classroom'],
+    ['shield', 'Guild', '/guild'],
+    ['trophy', 'Leaderboard', '/leaderboard/xp'],
+  ];
+  const bottomItems: [string, string, string][] = [
+    ['home', 'Beranda', '/app'],
+    ['book', 'Belajar', '/learn'],
+    ['dumbbell', 'Latihan', '/practice'],
+    ['store', 'Toko', '/shop'],
+    ['flag', 'Misi', '/quests'],
+    ['user', 'Profil', '/profile'],
+  ];
+
+  const more = el('button', {
+    class: 'hx-it',
+    attrs: { type: 'button', 'data-open-drawer': '', 'aria-label': 'Buka menu lainnya' },
+  });
+  more.innerHTML = icon('menu');
+  more.append(el('span', { text: 'Lainnya' }));
+
+  const list = el('div', { class: 'hx-list' }, [
+    ...sideItems.map(([ic, label, href]) => hudItem('hx-it', ic, label, href)),
+    more,
+  ]);
+  const down = el('i', { class: 'hx-dn', attrs: { 'aria-hidden': 'true' }, html: icon('down') });
+  const pill = el('nav', { class: 'hx-pill', attrs: { 'aria-label': 'Menu utama' } }, [list, down]);
+
+  const bar = el(
+    'nav',
+    { class: 'hx-bar', attrs: { 'aria-label': 'Navigasi bawah' } },
+    [
+      el(
+        'div',
+        { class: 'hx-bi' },
+        bottomItems.map(([ic, label, href]) => hudItem('hx-bt', ic, label, href)),
+      ),
+    ],
+  );
+
+  const music = el('button', {
+    class: 'hx-music',
+    attrs: {
+      type: 'button',
+      'aria-label': 'Musik',
+      'aria-pressed': String(!audioEngine.isMuted()),
+    },
+    html: icon('music'),
+  });
+  music.addEventListener('click', () => {
+    const muted = audioEngine.toggleMuted();
+    music.setAttribute('aria-pressed', String(!muted));
+  });
+
+  return [pill, bar, music];
+}
+
 function render(ctx: Parameters<PageModule['render']>[0]): void {
   const user = sessionStore.getState().user;
   if (!user) return;
@@ -49,7 +129,18 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
 
   /* ---------- Hero ---------- */
   const hero = el('section', { class: 'hero' });
-  hero.innerHTML = `<span class="hello">${greetingForHour(new Date().getHours())}</span>`;
+
+  const hxAvatar = el('a', {
+    class: 'hx-av',
+    attrs: { href: '/profile', 'aria-label': `Profil, ${displayName}` },
+  });
+  const hxAvatarFace = el('span', { class: 'hx-avf' });
+  hxAvatarFace.append(avatar(profile.avatar_key, 'md', profile.avatar_url));
+  const hxAvatarLevel = el('b', { text: 'Lv. —' });
+  hxAvatar.append(hxAvatarFace, hxAvatarLevel);
+
+  hero.append(hxAvatar);
+  hero.innerHTML += `<span class="hello">${greetingForHour(new Date().getHours())}</span>`;
   const name = el('h1', { class: 'name', text: `${displayName}!` });
   const sub = el('p', { class: 'sub' });
   sub.innerHTML = 'Mulai hari dengan belajar<br>dan raih lebih banyak poin hari ini!';
@@ -68,7 +159,9 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   ring.setAttribute('aria-valuenow', '0');
 
   const targetHead = el('div', { class: 't-head' });
+  const targetCheck = el('span', { class: 't-ck', html: icon('check') });
   targetHead.innerHTML = art.target;
+  targetHead.prepend(targetCheck);
   targetHead.append(
     el('div', {}, [
       el('h3', { text: 'Target Harian' }),
@@ -87,7 +180,11 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   targetButton.innerHTML = 'Lihat detail';
   targetButton.append(el('span', { html: icon('arrow') }));
 
+  const targetDart = el('span', { class: 't-art-d', attrs: { 'aria-hidden': 'true' } });
+  targetDart.innerHTML = HX_DART;
+
   const targetCard = el('section', { class: 'card target' }, [
+    targetDart,
     targetHead,
     ring,
     targetMain,
@@ -95,12 +192,12 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     targetButton,
   ]);
 
-  /* ---------- Empat tombol utama ---------- */
+  /* ---------- Empat tombol utama (desain Home.ts terbaru) ---------- */
   const menu = el('section', { class: 'menu' }, [
     menuButton('green', 'map', 'Buka Peta<br>Belajar', '/learn'),
-    menuButton('gold', 'trophy', 'Papan<br>Peringkat', '/leaderboard/xp'),
-    menuButton('violet', 'swords', 'Latihan<br>Soal', '/practice'),
-    menuButton('blue', 'friends', 'Teman', '/friends'),
+    menuButton('gold', 'trophy', 'Ranked', '/ranked'),
+    menuButton('violet', 'swords', 'Ruang Kelas', '/classroom'),
+    menuButton('blue', 'friends', 'With Friends', '/with-friends'),
   ]);
 
   /* ---------- Wallet (saldo asli) ---------- */
@@ -150,6 +247,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
       el('p', { text: 'Selesaikan misi dan kumpulkan hadiah menarik!' }),
     ]),
     promoButton,
+    el('i', { class: 'pr-go', attrs: { 'aria-hidden': 'true' }, html: icon('chevron') }),
   ]);
 
   const content = el('section', { class: 'content home' }, [
@@ -158,17 +256,19 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     menu,
     el('div', { class: 'side' }, [walletCard, missionCard]),
     promo,
+    ...buildHudNav(),
   ]);
 
   renderAppLayout(ctx, { active: 'home', title: 'Beranda', content });
 
-  /* Wallet: satu sumber data (playerStore → Supabase). */
-  const paintCoins = () => {
+  /* Wallet + level: satu sumber data (playerStore → API). */
+  const paintPlayer = () => {
     const state = playerStore.getState();
     coinValue.textContent = state.data ? formatNumber(state.data.coins) : '—';
+    hxAvatarLevel.textContent = state.data ? `Lv. ${state.data.level.level}` : 'Lv. —';
   };
-  paintCoins();
-  ctx.onCleanup(playerStore.subscribe(paintCoins));
+  paintPlayer();
+  ctx.onCleanup(playerStore.subscribe(paintPlayer));
 
   /* Target harian: durasi yang benar-benar tercatat. */
   void studyService

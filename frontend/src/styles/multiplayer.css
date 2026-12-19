@@ -1,0 +1,76 @@
+/* ===== Multiplayer With Friends: panel undangan, overlay, status ===== */
+.mp-invite-layer{position:fixed;top:0;right:0;z-index:95;pointer-events:none;padding:14px;max-width:min(360px,100vw)}
+.mp-invite-card-wrap{pointer-events:auto;animation:mpSlideIn .28s ease both}
+.mp-invite-card{display:grid;gap:10px;padding:14px;border-radius:22px;background:linear-gradient(180deg,#ffffff,#eef6ff);box-shadow:0 12px 32px rgba(29,44,120,.22),0 0 0 2px rgba(255,255,255,.9);color:#1d2c78}
+.mp-invite-head{display:flex;gap:10px;align-items:center}
+.mp-invite-ava{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 3px rgba(150,215,255,.8)}
+.mp-invite-ava .avatar{width:100%;height:100%}
+.mp-invite-text{display:grid;gap:2px;min-width:0}
+.mp-invite-text strong{font-size:.92rem;line-height:1.25;font-weight:900}
+.mp-invite-text small{font-size:.75rem;font-weight:800;color:#4a5a95}
+.mp-invite-meta{display:flex;justify-content:flex-end}
+.mp-invite-meta>span{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:900;color:#b05a00;background:#fff4dd;border-radius:99px;padding:3px 10px}
+.mp-invite-clock{display:inline-flex;width:14px;height:14px}
+.mp-invite-clock .ico{width:14px;height:14px}
+.mp-invite-actions{display:grid;gap:6px;grid-template-columns:1fr 1fr}
+.mp-invite-actions .mp-btn--primary{grid-column:1 / -1}
+.mp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:8px 12px;border:0;border-radius:14px;font:inherit;font-size:.78rem;font-weight:900;cursor:pointer;transition:transform .12s ease,filter .12s ease,opacity .12s ease}
+.mp-btn .ico{width:16px;height:16px}
+.mp-btn:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}
+.mp-btn:disabled{opacity:.55;cursor:not-allowed}
+.mp-btn--primary{background:linear-gradient(180deg,#5fd13a,#3fae1f);color:#fff;box-shadow:0 4px 0 #2f8a12}
+.mp-btn--ghost{background:rgba(255,255,255,.9);color:#2a3a8a;box-shadow:0 0 0 2px rgba(150,195,240,.7)}
+.mp-btn--danger{background:#fff1f1;color:#b93333;box-shadow:0 0 0 2px rgba(240,150,150,.7)}
+.mp-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(18,28,70,.45);backdrop-filter:blur(6px)}
+.mp-modal{width:min(420px,100%);display:grid;justify-items:center;gap:12px;text-align:center;padding:26px 22px;border-radius:28px;background:linear-gradient(180deg,#ffffff,#eaf4ff);box-shadow:0 24px 60px rgba(20,35,90,.35),0 0 0 3px rgba(255,255,255,.9);color:#1d2c78}
+.mp-modal h2{margin:0;font-family:'Baloo 2',var(--font,sans-serif);font-size:clamp(1.2rem,3.4vh,1.8rem);font-weight:900;line-height:1.1}
+.mp-modal p{margin:0;font-size:.86rem;font-weight:800;color:#48588f}
+.mp-modal small{font-size:.74rem;font-weight:700;color:#6b7aa8}
+.mp-spinner{width:68px;height:68px;border-radius:50%;border:7px solid rgba(79,160,255,.22);border-top-color:#3a8fe8;border-right-color:#5fd13a;animation:mpSpin 1s linear infinite;position:relative}
+.mp-spinner::after{content:"";position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#bfe3ff)}
+.mp-countdown-num{font-family:'Baloo 2',var(--font,sans-serif);font-size:clamp(3.4rem,12vh,5.5rem);font-weight:900;line-height:1;color:#3a8fe8;text-shadow:0 4px 0 rgba(29,44,120,.18);animation:mpPulse .45s ease}
+.mp-pill-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.mp-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(150,195,240,.6);font-size:.76rem;font-weight:900;color:#2a3a8a}
+.mp-pill .ico{width:15px;height:15px}
+.mp-status{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.82);box-shadow:0 0 0 2px rgba(255,255,255,.85);font-size:.78rem;font-weight:800;color:#2a3a8a;text-align:center}
+.mp-status--warn{color:#9a5a08;background:#fff6e5}
+.mp-status .ico{width:16px;height:16px;flex:none}
+.mp-inv cooldown{font-variant-numeric:tabular-nums}
+.dk-ref .fr-row .inv[disabled]{opacity:.55;cursor:not-allowed}
+.mp-invite .inv{min-width:74px;font-variant-numeric:tabular-nums}
+.mp-play-shell{min-height:100vh}
+.mp-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.mp-confirm-actions .mp-btn{min-height:44px;font-size:.86rem}
+.mp-waiting-shell{align-items:center;justify-content:center;padding:20px}
+.mp-waiting-card{width:min(540px,100%);gap:10px;padding:26px 22px}
+.mp-waiting-title{margin:0;font-family:'Baloo 2',var(--font,sans-serif);font-size:clamp(1.3rem,3.8vh,1.9rem);font-weight:900;line-height:1.1;color:#1d2c78}
+.mp-waiting-players{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;width:100%;margin-top:2px}
+.mp-waiting-player{display:grid;justify-items:center;align-content:start;gap:4px;padding:12px 8px;border-radius:16px;background:rgba(255,255,255,.88);box-shadow:0 0 0 2px rgba(150,195,240,.5)}
+.mp-waiting-player .pavw{display:grid;place-items:center}
+.mp-waiting-player b{font-size:.86rem;font-weight:900;color:#1d2c78;text-align:center;overflow-wrap:anywhere}
+.mp-waiting-player span{font-size:.72rem;font-weight:800;color:#5b6aa0;text-align:center}
+.mp-waiting-vs{align-self:center;font-weight:900;color:#6b7aa8;font-size:.85rem}
+.mp-waiting-note{margin:2px 0 0;padding:7px 12px;border-radius:12px;background:#fff6e5;color:#9a5a08;font-size:.74rem;font-weight:800;text-align:center}
+.mp-result-players{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.mp-result-player{display:grid;justify-items:center;gap:4px;padding:12px;border-radius:18px;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(150,195,240,.5)}
+.mp-result-player b{font-size:1.05rem;font-weight:900}
+.mp-result-player span{font-size:.72rem;font-weight:800;color:#5b6aa0}
+.mp-result-player.mp-winner{box-shadow:0 0 0 3px #f5c542,0 6px 18px rgba(245,197,66,.35)}
+.mp-result-score{font-family:'Baloo 2',var(--font,sans-serif);font-size:1.8rem;font-weight:900;color:#1d2c78}
+.mp-result-versus{align-self:center;font-weight:900;color:#6b7aa8}
+@keyframes mpSpin{to{transform:rotate(360deg)}}
+@keyframes mpPulse{0%{transform:scale(.7);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes mpSlideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+@media (max-width:640px){
+  .mp-invite-layer{padding:8px;max-width:100vw}
+  .mp-invite-card{padding:10px;border-radius:18px}
+  .mp-invite-actions{grid-template-columns:1fr}
+  .mp-confirm-actions{grid-template-columns:1fr}
+  .mp-waiting-players{grid-template-columns:1fr;justify-items:stretch}
+  .mp-waiting-vs{justify-self:center}
+  .mp-overlay{padding:12px}
+  .mp-modal{padding:20px 14px;border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mp-spinner,.mp-countdown-num,.mp-invite-card-wrap{animation:none}
+}

@@ -57,11 +57,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   const displayName = user.profile.display_name || user.profile.username;
 
   /* ---------- Header ---------- */
-  const back = el('a', { class: 'fr-back', attrs: { href: '/app', 'aria-label': 'Kembali' } });
-  back.innerHTML = icon('back');
-
   const head = el('header', { class: 'fr-head' }, [
-    back,
     el('div', {}, [
       el('h1', { text: 'Leaderboard' }),
       el('p', { text: 'Bersaing dengan pemain terbaik di seluruh dunia!' }),
@@ -126,7 +122,7 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
   let activeScope = 0;
 
   const ownRow = (): HTMLElement => {
-    const row = el('div', { class: 'lb-row me' }, [
+    const row = el('div', { class: 'lb-row lb-me' }, [
       el('span', { class: 'lb-rk' }, [el('b', { text: '—' })]),
       el('span', { class: 'lb-av' }, [avatar(user.profile.avatar_key, 'sm', user.profile.avatar_url)]),
       el('div', { class: 'lb-nm' }, [

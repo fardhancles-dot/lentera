@@ -16,6 +16,9 @@
     "build:api": "tsc -p backend/tsconfig.json",
     "start:api": "node backend/dist/server.js",
     "preview": "vite preview --config frontend/vite.config.ts",
+    "mobile:sync": "npm run build && cap sync",
+    "mobile:android": "npm run build && cap sync android && cap open android",
+    "mobile:ios": "npm run build && cap sync ios && cap open ios",
     "typecheck": "tsc --noEmit && tsc -p backend/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -36,11 +39,16 @@
     "seed:pai": "node scripts/build-pai-bank.mjs"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/status-bar": "^9.0.2",
     "@fontsource-variable/nunito": "^5.2.8",
     "@supabase/supabase-js": "2.119.0",
     "phaser": "4.2.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@electric-sql/pglite": "^0.5.15",
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",

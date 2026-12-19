@@ -339,17 +339,11 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
     })();
   });
 
-  const back = el('a', {
-    class: 'back-link',
-    attrs: { href: '/profile' },
-  }, [icon('arrow-left', 16), 'Kembali ke profil']);
-
   const content = el('div', {}, [
     pageHeader({
       eyebrow: 'Akun',
       title: 'Edit Profile',
       subtitle: 'Kelola foto, identitas, bio, dan privasi daftar Following.',
-      actions: [back],
     }),
     form,
   ]);

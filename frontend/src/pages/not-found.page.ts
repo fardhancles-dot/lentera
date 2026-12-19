@@ -33,15 +33,6 @@ function render(ctx: Parameters<PageModule['render']>[0]): void {
             class: 'btn',
             attrs: { href: authenticated ? '/app' : '/' },
           }, [authenticated ? 'Kembali ke beranda' : 'Kembali ke awal']),
-          el(
-            'button',
-            {
-              class: 'btn btn--secondary',
-              attrs: { type: 'button' },
-              events: { click: () => window.history.back() },
-            },
-            ['Halaman sebelumnya'],
-          ),
         ]),
       ]),
     ]),

@@ -1,4 +1,5 @@
 import type { PageModule } from '../app/router';
+import { backHomeLink, playLoadingView } from '../components/backHome';
 import { applyGlobalBackground } from '../components/globalBackground';
 import { createHintReveal, highlightHintOption } from '../components/hintReveal';
 import { icon } from '../components/icons';
@@ -47,6 +48,7 @@ function statePage(title: string, body: string, backHref: string, retry?: () => 
   }
 
   return el('div', { class: 'state-page play-state' }, [
+    el('div', { class: 'play-state__top' }, [backHomeLink()]),
     el('div', { class: 'state-card' }, [
       el('span', { class: 'state-card__icon' }, [icon('alert', 30)]),
       el('h1', { class: 'state-card__title', text: title }),
@@ -104,11 +106,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
   }
 
   const unitChooser = () => {
-    const host = el('div', { class: 'play-loading' }, [
-      el('span', { class: 'spinner' }),
-      el('p', { text: 'Memuat unit…' }),
-    ]);
-    ctx.outlet.replaceChildren(host);
+    ctx.outlet.replaceChildren(playLoadingView('Memuat unit…'));
 
     if (!subjectSlug) {
       ctx.outlet.replaceChildren(
@@ -164,10 +162,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
         const chooserShell = el('div', { class: 'play-shell practice-shell' }, [
             el('header', { class: 'play-top' }, [
-              el('a', { class: 'play-exit', attrs: { href: backHref, 'aria-label': 'Kembali' } }, [
-                icon('close', 20),
-                el('span', { text: 'Keluar' }),
-              ]),
+              backHomeLink(),
               el('div', { class: 'play-top__center' }, [
                 el('p', { class: 'play-top__eyebrow', text: info.title }),
               ]),
@@ -201,11 +196,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
   };
 
   const startSession = () => {
-    const host = el('div', { class: 'play-loading' }, [
-      el('span', { class: 'spinner' }),
-      el('p', { text: 'Menyiapkan latihan…' }),
-    ]);
-    ctx.outlet.replaceChildren(host);
+    ctx.outlet.replaceChildren(playLoadingView('Menyiapkan latihan…'));
 
     void (async () => {
       try {
@@ -263,12 +254,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
     window.clearInterval(countdownTimer);
     window.clearInterval(rampTimer);
 
-    ctx.outlet.replaceChildren(
-      el('div', { class: 'play-loading' }, [
-        el('span', { class: 'spinner' }),
-        el('p', { text: 'Menghitung hasil latihan…' }),
-      ]),
-    );
+    ctx.outlet.replaceChildren(playLoadingView('Menghitung hasil latihan…'));
 
     try {
       summary = await practiceService.complete(start.sessionId);
@@ -335,10 +321,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
     const shell = el('div', { class: 'play-shell practice-shell' }, [
       el('header', { class: 'play-top' }, [
-        el('a', { class: 'play-exit', attrs: { href: backHref, 'aria-label': 'Keluar dari latihan' } }, [
-          icon('close', 20),
-          el('span', { text: 'Keluar' }),
-        ]),
+        backHomeLink(),
         el('div', { class: 'play-top__center' }, [
           el('p', { class: 'play-top__eyebrow', text: info.title }),
           progress,
@@ -645,6 +628,7 @@ export function render(ctx: Parameters<PageModule['render']>[0]): void {
 
     ctx.outlet.replaceChildren(
       el('div', { class: 'play-result-shell' }, [
+        el('div', { class: 'play-result-shell__top' }, [backHomeLink()]),
         el('div', { class: 'play-result', dataset: { passed: String(summary.passed) } }, [
           el('span', { class: 'play-result__badge' }, [
             icon(summary.passed ? 'check' : 'refresh', 18),

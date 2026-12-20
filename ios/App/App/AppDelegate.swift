@@ -20,6 +20,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         supportedInterfaceOrientationsFor window: UIWindow?
     ) -> UIInterfaceOrientationMask {
-        ApplicationDelegateProxy.shared.application(application, supportedInterfaceOrientationsFor: window)
+        // Lentera hanya berjalan dalam landscape di iPhone dan iPad.
+        return .landscape
     }
 }

@@ -25,18 +25,40 @@ dalam mode landscape penuh (tanpa address bar, tanpa mode portrait).
 | `frontend/public/sw.js` | Service worker app shell (aset statis & navigasi offline sederhana; API tidak di-cache). |
 | `frontend/public/icons/*` | Ikon 192, 512, maskable 512, apple-touch-icon 180. |
 | `frontend/index.html` | Link manifest, apple-touch-icon, meta iOS web app, viewport tanpa zoom. |
-| `frontend/src/app/mobileExperience.ts` | Fullscreen + `screen.orientation.lock('landscape')` saat sentuhan pertama di browser mobile; sembunyikan status bar di aplikasi native. |
-| `frontend/src/styles/mobile-landscape.css` | Tata letak desktop yang diskalakan untuk ponsel landscape (<= 1023px), safe area, gulir vertikal bila konten panjang. |
+| `frontend/src/app/mobileExperience.ts` | Fullscreen + `screen.orientation.lock('landscape')` saat sentuhan pertama di browser mobile; kunci ulang saat aplikasi kembali aktif; sembunyikan status bar di aplikasi native. |
+| `frontend/src/styles/mobile-landscape.css` | Perbaikan akar masalah tata letak landscape (<= 1023px): tinggi viewport penuh, baris grid per halaman, panel daftar bergulir internal, token ukuran lokal untuk halaman lama, safe area, auth, gameplay, dan hasil. |
 | `frontend/src/styles/design-reference.css`, `design.css` | Aturan mobile lama dibatasi ke portrait; aturan skala desktop (`>=1024px`) juga berlaku di landscape mobile. |
 | `capacitor.config.ts`, `android/`, `ios/` | Wrapper native Capacitor 9 (appId `com.lentera.game`). |
 | `android/app/src/main/AndroidManifest.xml` | `android:screenOrientation="landscape"` pada `MainActivity`. |
-| `ios/App/App/Info.plist` | `UISupportedInterfaceOrientations` hanya LandscapeLeft/LandscapeRight; `UIRequiresFullScreen`; status bar disembunyikan. |
+| `ios/App/App/Info.plist`, `ios/App/App/AppDelegate.swift` | `UISupportedInterfaceOrientations` hanya LandscapeLeft/LandscapeRight; `UIRequiresFullScreen`; `supportedInterfaceOrientationsFor` mengembalikan `.landscape`; status bar disembunyikan. |
+
+## 2b. Penyebab landscape sebelumnya gagal (audit)
+
+1. `mobile-landscape.css` lama memaksa `.content:not(.legacy):not(.home)` memakai
+   `height: auto; min-height: 100dvh; grid-template-rows: auto`. Grid auto ini
+   menambah baris liar sehingga panel daftar (mis. Notifikasi) membesar jauh
+   melewati layar dan gambar ikon ikut membesar.
+2. Salinan desain punya `@media (max-height:520px)` yang mengubah halaman menjadi
+   `height:auto`, `min-height:100dvh`, `.hero{min-height:230px}`, dan
+   `.mascot{height:230px!important}`. Semua ponsel landscape (360-430px) masuk
+   aturan ini, sehingga komposisi desktop pecah dan menyisakan ruang kosong.
+3. Halaman yang memakai markup `.nt-item` belum punya aturan CSS (desain memakai
+   `.nt`), dan ikon keadaan kosong `.nt-empty .art` tidak dibatasi ukurannya.
+4. Maskot halaman dalam diposisikan di tengah kanan dan menutupi HUD header.
+5. Halaman lama (`.content.legacy`: Wallet, Pengaturan, Teman, Mastery, dll.)
+   memakai ukuran dan jarak desktop sehingga terlalu besar di layar pendek.
+6. Halaman permainan (`.play-shell`) berada di luar `.dk-ref`; aturan
+   `html,body{overflow:hidden}` yang lama dapat memotong konten yang perlu digulir.
+7. Di browser biasa, `screen.orientation.lock()` hanya boleh dipanggil setelah
+   interaksi pengguna dan umumnya butuh fullscreen; browser tidak mengizinkan
+   situs memaksa rotasi saat halaman pertama dibuka. Manifest `orientation`
+   hanya dihormati saat PWA terinstal / aplikasi native.
 
 ## 3. Perilaku per platform
 
 | Platform | Penguncian landscape | Fullscreen / tanpa URL bar |
 | --- | --- | --- |
-| Android Chrome biasa | `manifest` diabaikan di mode browser; sentuhan pertama meminta fullscreen lalu `screen.orientation.lock('landscape')` (didukung Chrome Android). | Fullscreen setelah sentuhan pertama. |
+| Android Chrome biasa | `manifest` diabaikan di mode browser; halaman pertama bisa tetap portrait (batasan browser). Sentuhan pertama meminta fullscreen lalu `screen.orientation.lock('landscape')` (didukung Chrome Android). | Fullscreen setelah sentuhan pertama. |
 | Android PWA (terinstal) | `orientation: landscape` + `display: fullscreen` di manifest diterapkan sistem saat aplikasi dibuka; API lock juga dipanggil. | Ya, layar penuh tanpa address bar. |
 | Android aplikasi native (Capacitor) | Dikunci di `AndroidManifest.xml` (`screenOrientation="landscape"`) sejak Activity dibuat. | Ya; status bar disembunyikan lewat plugin Status Bar. |
 | iPhone Safari biasa | **Tidak didukung**: iOS tidak menyediakan `screen.orientation.lock()` dan Safari tidak membaca `orientation` manifest. Tidak ada layar perantara palsu. | Tidak; Safari tetap menampilkan UI browser. |

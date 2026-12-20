@@ -1,0 +1,346 @@
+/*
+ * Lentera · Pengalaman mobile portrait.
+ *
+ * Dimuat paling akhir. Hanya berlaku untuk orientasi portrait (<= 1023px).
+ * Tujuan: merapikan tata letak, ukuran, jarak, dan scroll halaman di HP
+ * tanpa mengubah warna, font, ikon, ilustrasi, atau komponen desain.
+ * Desktop dan landscape tidak tersentuh.
+ */
+
+@media (max-width: 1023px) and (orientation: portrait) {
+  /* ======================================================================
+     Header mobile
+     ====================================================================== */
+  .dk-ref .hdr--m {
+    top: max(8px, env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .dk-ref .hdr--m .hdr-avatar {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .dk-ref .hdr--m .hdr-avatar .avatar {
+    width: 100%;
+    height: 100%;
+    border-width: 2px;
+    padding: 1px;
+  }
+
+  .dk-ref .hdr--m .backbtn--m,
+  .dk-ref .hdr--m .round {
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+
+  .dk-ref .hdr--m .backbtn--m {
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+  }
+
+  .dk-ref .hdr--m .brand-pill {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 16px;
+  }
+
+  .dk-ref .hdr--m .brand-pill b {
+    font-size: clamp(0.82rem, 3.4vw, 0.95rem);
+    line-height: 1.15;
+  }
+
+  .dk-ref .hdr--m .brand-pill small {
+    font-size: clamp(0.56rem, 2.3vw, 0.68rem);
+    line-height: 1.15;
+  }
+
+  .dk-ref .hdr--m .stats-m {
+    order: 3;
+    flex: 0 0 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 6px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    padding: 0 5px 0 6px;
+    gap: 4px;
+    justify-content: flex-start;
+    border-radius: 999px;
+    background: linear-gradient(#fff, #eef9e0);
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), var(--shadow);
+    font-size: clamp(0.72rem, 3.1vw, 0.82rem);
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp .dk-pill-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp .art {
+    width: 21px;
+    height: 21px;
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp b {
+    flex: 0 0 auto;
+    padding-right: 2px;
+    font-size: inherit;
+    line-height: 1;
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp .plus {
+    width: 17px;
+    height: 17px;
+    margin-left: auto;
+  }
+
+  .dk-ref .hdr--m .stats-m .pill.sp:last-child {
+    padding-right: 8px;
+  }
+
+  /* ======================================================================
+     Beranda: satu kolom yang bergulir rapi (hero, target, menu, wallet/misi,
+     banner). Grid lama memberi tinggi baris 26px ke kartu Target sehingga
+     kartu menumpuk di bawah menu.
+     ====================================================================== */
+  .dk-ref .content.home {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: clamp(8px, 1.7vh, 14px);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .dk-ref .content.home > .hero {
+    flex: none;
+    width: 100%;
+    min-height: clamp(168px, 46vw, 205px);
+    position: relative;
+    display: block;
+  }
+
+  .dk-ref .content.home .hello {
+    font-size: clamp(0.82rem, 3.4vw, 1rem);
+    padding: 5px 14px;
+  }
+
+  .dk-ref .content.home .name {
+    max-width: 62%;
+    margin-top: 4px;
+    font-size: clamp(2rem, 10vw, 3rem);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+
+  .dk-ref .content.home .sub {
+    max-width: 58%;
+    margin-top: 4px;
+    font-size: clamp(0.76rem, 3.1vw, 0.9rem);
+    line-height: 1.3;
+  }
+
+  .dk-ref .content.home .mascot {
+    top: 0;
+    right: -1vw;
+    height: clamp(134px, 39vw, 184px);
+    width: auto;
+    max-width: 46%;
+    pointer-events: none;
+  }
+
+  .dk-ref .content.home > .target,
+  .dk-ref .content.home > .menu,
+  .dk-ref .content.home > .side,
+  .dk-ref .content.home > .promo {
+    flex: none;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    position: relative;
+    inset: auto;
+  }
+
+  .dk-ref .content.home > .target {
+    align-self: stretch;
+    padding: clamp(12px, 3vw, 16px) clamp(12px, 3.4vw, 16px) clamp(12px, 3.2vw, 16px);
+    gap: 8px;
+  }
+
+  .dk-ref .content.home .target .t-head {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    align-self: stretch;
+  }
+
+  .dk-ref .content.home .target .t-head > div {
+    min-width: 0;
+  }
+
+  .dk-ref .content.home .target h3 {
+    font-size: clamp(1rem, 4.2vw, 1.2rem);
+  }
+
+  .dk-ref .content.home .target .ring {
+    width: clamp(86px, 24vw, 108px);
+    height: clamp(86px, 24vw, 108px);
+    margin: 4px auto 0;
+  }
+
+  .dk-ref .content.home .target .ring b {
+    font-size: clamp(1.2rem, 5vw, 1.5rem);
+  }
+
+  .dk-ref .content.home .target .t-main {
+    font-size: clamp(0.9rem, 3.8vw, 1.02rem);
+    line-height: 1.25;
+  }
+
+  .dk-ref .content.home .target small.d-only,
+  .dk-ref .content.home .target small.d-only:last-of-type {
+    font-size: clamp(0.72rem, 3vw, 0.84rem);
+    line-height: 1.32;
+  }
+
+  .dk-ref .content.home .target .btn {
+    min-height: 40px;
+    padding: 0 18px;
+    font-size: clamp(0.8rem, 3.4vw, 0.92rem);
+  }
+
+  .dk-ref .content.home > .menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px;
+    border-radius: 28px;
+  }
+
+  .dk-ref .content.home .menu .mbtn {
+    width: 100%;
+    min-height: clamp(60px, 16vw, 74px);
+    height: auto;
+    padding: 10px 12px 10px 14px;
+    gap: 10px;
+    font-size: clamp(0.92rem, 3.8vw, 1.05rem);
+    line-height: 1.15;
+  }
+
+  .dk-ref .content.home .menu .mbtn .art {
+    width: clamp(34px, 11vw, 46px);
+    height: clamp(34px, 11vw, 46px);
+  }
+
+  .dk-ref .content.home .menu .mbtn .chev {
+    width: clamp(26px, 7vw, 32px);
+    height: clamp(26px, 7vw, 32px);
+  }
+
+  .dk-ref .content.home > .side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+
+  .dk-ref .content.home .wallet,
+  .dk-ref .content.home .mission {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: clamp(12px, 3.2vw, 16px);
+    border-radius: 22px;
+  }
+
+  .dk-ref .content.home .side h3 {
+    font-size: clamp(1rem, 4.2vw, 1.18rem);
+  }
+
+  .dk-ref .content.home .coins {
+    margin: 4px 0 8px;
+    font-size: clamp(0.82rem, 3.2vw, 0.95rem);
+  }
+
+  .dk-ref .content.home .coins b {
+    font-size: clamp(1.4rem, 6vw, 1.75rem);
+  }
+
+  .dk-ref .content.home .wallet .btn,
+  .dk-ref .content.home .mission .btn {
+    min-height: 40px;
+    font-size: clamp(0.8rem, 3.4vw, 0.92rem);
+  }
+
+  .dk-ref .content.home .mission p {
+    padding-right: 64px;
+    font-size: clamp(0.76rem, 3.2vw, 0.9rem);
+    line-height: 1.35;
+  }
+
+  .dk-ref .content.home .gift-r {
+    right: 12px;
+    bottom: 10px;
+    width: clamp(46px, 13vw, 58px);
+  }
+
+  .dk-ref .content.home > .promo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 74px;
+    padding: 10px 12px 10px clamp(86px, 26vw, 108px);
+    border-radius: 24px;
+  }
+
+  .dk-ref .content.home .promo h3 {
+    font-size: clamp(0.92rem, 4vw, 1.1rem);
+    line-height: 1.15;
+  }
+
+  .dk-ref .content.home .promo p {
+    margin-top: 2px;
+    font-size: clamp(0.7rem, 2.9vw, 0.82rem);
+    line-height: 1.3;
+  }
+
+  .dk-ref .content.home .promo .btn {
+    flex: none;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: clamp(0.76rem, 3.1vw, 0.86rem);
+  }
+
+  .dk-ref .content.home .gift-l {
+    left: 8px;
+    bottom: 0;
+    width: clamp(68px, 21vw, 90px);
+  }
+
+  .dk-ref .content.home .pr-go {
+    display: none;
+  }
+}

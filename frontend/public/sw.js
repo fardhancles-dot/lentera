@@ -1,6 +1,6 @@
 /* Lentera service worker sederhana untuk PWA (app shell + aset statis).
  * Permintaan API dan lintas-origin tidak di-cache agar data selalu segar. */
-const CACHE = 'lentera-shell-v1';
+const CACHE = 'lentera-shell-v2';
 const SCOPE = self.registration.scope;
 
 self.addEventListener('install', () => {

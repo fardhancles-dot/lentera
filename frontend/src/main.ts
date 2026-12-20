@@ -16,6 +16,7 @@ import './styles/design.css';
 import './styles/design-animations.css';
 import './styles/multiplayer.css';
 import './styles/mobile-landscape.css';
+import './styles/mobile-portrait.css';
 
 import { initMobileExperience } from './app/mobileExperience';
 import { Router } from './app/router';
